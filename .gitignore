@@ -87,3 +87,12 @@ dist/
 
 # Developer editor settings
 .vscode/
+
+# Research paper manuscripts and local drafts (kept local only)
+research_paper/
+SmartShield_6Page_IEEE_Humanized.tex
+SmartShield_Original_IEEE_Humanized.tex
+SmartShield_Research_Paper*
+RESEARCH_PAPER_BLUEPRINT.md
+EDI_paper.pdf
+

@@ -1,0 +1,53 @@
+dataset,contract_id,rule_id,solc_version,patch_generated,recompiled,smartshield_target_cleared,smartshield_new_findings,slither_pre_hits,slither_post_hits,slither_verified_cleared,notes
+internal_ml_corpus,F01_SimpleWallet_txo_vuln,TXO-001,0.8.20,True,True,True,0,1,0,True,"pre=1,post=0"
+internal_ml_corpus,F01_SimpleWallet_txo_vuln,UEC-001,0.8.20,True,True,True,0,1,1,False,"pre=1,post=0"
+internal_ml_corpus,F02_EscrowVault_ren_vuln,REN-001,0.8.20,True,True,True,0,1,0,True,"pre=1,post=0"
+internal_ml_corpus,F02_EscrowVault_ren_vuln,UEC-001,0.8.20,True,True,True,0,2,1,False,"pre=1,post=0"
+internal_ml_corpus,F03_OwnerRegistry_acc_vuln,ACC-001,0.8.20,True,True,False,0,0,0,True,"pre=2,post=1"
+internal_ml_corpus,F04_LowLevelForwarder_uec_vuln,UEC-001,0.8.20,True,True,False,0,4,3,False,"pre=2,post=1"
+internal_ml_corpus,F05_MultiSigTreasury_txo_vuln,TXO-001,0.8.20,True,True,True,0,1,0,True,"pre=1,post=0"
+internal_ml_corpus,F06_TokenVesting_ren_vuln,REN-001,0.8.20,True,True,True,0,1,0,True,"pre=1,post=0"
+internal_ml_corpus,F06_TokenVesting_ren_vuln,UEC-001,0.8.20,False,False,False,0,2,-1,False,No patch generated: call structure not recognized.
+internal_ml_corpus,F07_ProxyRouter_vuln,ACC-001,0.8.20,True,True,True,0,0,0,True,"pre=1,post=0"
+internal_ml_corpus,F07_ProxyRouter_vuln,UEC-001,0.8.20,True,True,True,0,2,1,False,"pre=1,post=0"
+internal_ml_corpus,F08_AuctionHouse_multi_vuln,REN-001,0.8.20,True,True,True,0,1,0,True,"pre=1,post=0"
+internal_ml_corpus,F08_AuctionHouse_multi_vuln,TXO-001,0.8.20,True,True,True,0,1,0,True,"pre=1,post=0"
+internal_ml_corpus,F08_AuctionHouse_multi_vuln,UEC-001,0.8.20,True,True,False,0,4,3,False,"pre=2,post=1"
+internal_ml_corpus,F09_StakingPool_ren_vuln,REN-001,0.8.20,True,True,True,0,1,0,True,"pre=1,post=0"
+internal_ml_corpus,F09_StakingPool_ren_vuln,UEC-001,0.8.20,True,True,True,0,2,1,False,"pre=1,post=0"
+internal_ml_corpus,F10_GovernanceAdmin_acc_vuln,ACC-001,0.8.20,True,True,True,0,0,0,True,"pre=1,post=0"
+internal_ml_corpus,F11_FlashLoanReceiver_uec_vuln,UEC-001,0.8.20,True,True,True,0,2,1,False,"pre=1,post=0"
+internal_ml_corpus,F12_PaymentSplitter_txo_vuln,TXO-001,0.8.20,True,True,True,0,1,0,True,"pre=1,post=0"
+internal_ml_corpus,F13_TimeLockLottery_tmp_vuln,TMP-001,0.8.20,True,True,True,0,1,1,False,"pre=1,post=0"
+internal_ml_corpus,F04_LowLevelDelegateForwarder_uec_high,UEC-001,0.8.20,True,True,True,0,2,1,False,"pre=1,post=0"
+smartbugs_curated,incorrect_constructor_name1.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,incorrect_constructor_name2.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,incorrect_constructor_name3.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,multiowned_vulnerable.sol,ACC-001,0.4.25,False,False,False,0,0,-1,False,No patch generated: target administrative function could not be located.
+smartbugs_curated,mycontract.sol,ACC-001,0.4.25,True,True,True,0,1,1,False,"pre=1,post=0"
+smartbugs_curated,mycontract.sol,TXO-001,0.4.25,True,True,True,0,1,0,True,"pre=1,post=0"
+smartbugs_curated,phishable.sol,ACC-001,0.4.25,False,False,False,0,1,-1,False,No patch generated: target administrative function could not be located.
+smartbugs_curated,phishable.sol,TXO-001,0.4.25,True,True,True,0,1,0,True,"pre=1,post=0"
+smartbugs_curated,proxy.sol,ACC-001,0.4.25,False,False,False,0,0,-1,False,No patch generated: target administrative function could not be located.
+smartbugs_curated,unprotected0.sol,ACC-001,0.4.25,True,True,False,0,0,0,True,"pre=2,post=1"
+smartbugs_curated,wallet_02_refund_nosub.sol,ACC-001,0.4.25,False,False,False,0,0,-1,False,No patch generated: target administrative function could not be located.
+smartbugs_curated,wallet_02_refund_nosub.sol,REN-001,0.4.25,True,True,True,0,1,0,True,"pre=1,post=0"
+smartbugs_curated,wallet_03_wrong_constructor.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,wallet_03_wrong_constructor.sol,REN-001,0.4.25,True,True,True,0,1,0,True,"pre=1,post=0"
+smartbugs_curated,wallet_04_confused_sign.sol,ACC-001,0.4.25,False,False,False,0,0,-1,False,No patch generated: target administrative function could not be located.
+smartbugs_curated,wallet_04_confused_sign.sol,REN-001,0.4.25,True,True,True,0,1,0,True,"pre=1,post=0"
+smartbugs_curated,BECToken.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,etheraffle.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,lottery.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,lucky_doubler.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,auction.sol,REN-001,0.4.25,True,True,False,0,1,1,False,"pre=2,post=1"
+smartbugs_curated,list_dos.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,eth_tx_order_dependence_minimal.sol,ACC-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,eth_tx_order_dependence_minimal.sol,REN-001,0.4.25,True,True,True,0,2,1,False,"pre=1,post=0"
+smartbugs_curated,odds_and_evens.sol,ACC-001,0.4.25,True,True,True,0,1,1,False,"pre=1,post=0"
+smartbugs_curated,0x7a8721a9d64c74da899424c1b52acbf58ddc9782.sol,TXO-001,0.4.25,True,True,True,0,0,0,True,"pre=1,post=0"
+smartbugs_curated,roulette.sol,TMP-001,0.4.25,True,True,False,0,2,2,False,"pre=3,post=2"
+smartbugs_curated,0x07f7ecb66d788ab01dc93b9b71a88401de7d0f2e.sol,ACC-001,0.4.25,False,False,False,0,2,-1,False,No patch generated: target administrative function could not be located.
+smartbugs_curated,0x0cbe050f75bc8f8c2d6c0d249fea125fd6e1acc9.sol,UEC-001,0.4.25,True,True,True,0,2,-1,False,"pre=1,post=0"
+smartbugs_curated,0x52d2e0f9b01101a59b38a3d05c80b7618aeed984.sol,ACC-001,0.4.25,True,True,True,0,2,2,False,"pre=1,post=0"
+smartbugs_curated,0x7d09edb07d23acb532a82be3da5c17d9d85806b4.sol,ACC-001,0.4.25,False,False,False,0,2,-1,False,No patch generated: target administrative function could not be located.

@@ -1,0 +1,5 @@
+dataset,model,rule,n_evaluated,tp,fp,tn,fn,precision,recall,f1
+smartbugs_curated,ML_LogReg_Trained_On_24_Internal,REN-001,141,0,16,91,30,0.0,0.0,0.0
+smartbugs_curated,ML_LogReg_Trained_On_24_Internal,UEC-001,141,12,2,86,37,0.8571,0.2449,0.381
+smartbugs_curated,ML_LogReg_Trained_On_24_Internal,TMP-001,141,2,1,131,3,0.6667,0.4,0.5
+smartbugs_curated,ML_LogReg_Trained_On_24_Internal,ACC-001,141,9,22,98,8,0.2903,0.5294,0.375

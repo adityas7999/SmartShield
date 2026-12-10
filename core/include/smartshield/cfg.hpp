@@ -37,6 +37,7 @@ struct CfgNode {
   bool synthetic{false};
   bool complete{true};
   std::string uncertainty;
+  bool is_guard{false};
 };
 
 struct CfgEdge {

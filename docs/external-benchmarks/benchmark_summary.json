@@ -1,0 +1,1030 @@
+{
+  "compatibility": [
+    {
+      "dataset": "smartbugs_curated",
+      "config": "pinned_0820",
+      "total": 143,
+      "compile_ok": 0,
+      "analysis_ok": 0,
+      "full_completed": 0,
+      "partial": 0,
+      "compile_failed": 143,
+      "analyzer_failed": 0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "config": "version_aware",
+      "total": 143,
+      "compile_ok": 141,
+      "analysis_ok": 127,
+      "full_completed": 36,
+      "partial": 91,
+      "compile_failed": 2,
+      "analyzer_failed": 14
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "config": "slither",
+      "total": 143,
+      "compile_ok": 138,
+      "analysis_ok": 138,
+      "full_completed": 138,
+      "partial": 0,
+      "compile_failed": 0,
+      "analyzer_failed": 0
+    },
+    {
+      "dataset": "solidifi",
+      "config": "pinned_0820",
+      "total": 350,
+      "compile_ok": 0,
+      "analysis_ok": 0,
+      "full_completed": 0,
+      "partial": 0,
+      "compile_failed": 350,
+      "analyzer_failed": 0
+    },
+    {
+      "dataset": "solidifi",
+      "config": "version_aware",
+      "total": 350,
+      "compile_ok": 310,
+      "analysis_ok": 310,
+      "full_completed": 6,
+      "partial": 304,
+      "compile_failed": 40,
+      "analyzer_failed": 0
+    },
+    {
+      "dataset": "solidifi",
+      "config": "slither",
+      "total": 350,
+      "compile_ok": 308,
+      "analysis_ok": 308,
+      "full_completed": 308,
+      "partial": 0,
+      "compile_failed": 0,
+      "analyzer_failed": 0
+    },
+    {
+      "dataset": "smartbugs_wild",
+      "config": "pinned_0820",
+      "total": 300,
+      "compile_ok": 0,
+      "analysis_ok": 0,
+      "full_completed": 0,
+      "partial": 0,
+      "compile_failed": 300,
+      "analyzer_failed": 0
+    },
+    {
+      "dataset": "smartbugs_wild",
+      "config": "version_aware",
+      "total": 300,
+      "compile_ok": 262,
+      "analysis_ok": 237,
+      "full_completed": 3,
+      "partial": 234,
+      "compile_failed": 38,
+      "analyzer_failed": 25
+    }
+  ],
+  "per_rule": [
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "REN-001",
+      "n_eligible": 123,
+      "tp": 0,
+      "fp": 6,
+      "tn": 96,
+      "fn": 21,
+      "accuracy": 0.7805,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.3903
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.1546
+      ],
+      "specificity": 0.9412,
+      "f1": 0.0,
+      "fpr": 0.0588,
+      "fnr": 1.0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "REN-001",
+      "n_eligible": 123,
+      "tp": 21,
+      "fp": 22,
+      "tn": 80,
+      "fn": 0,
+      "accuracy": 0.8211,
+      "precision": 0.4884,
+      "precision_ci95": [
+        0.3462,
+        0.6325
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.8454,
+        1.0
+      ],
+      "specificity": 0.7843,
+      "f1": 0.6562,
+      "fpr": 0.2157,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "REN-001",
+      "n_eligible": 36,
+      "tp": 0,
+      "fp": 6,
+      "tn": 30,
+      "fn": 0,
+      "accuracy": 0.8333,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.3903
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0
+      ],
+      "specificity": 0.8333,
+      "f1": 0.0,
+      "fpr": 0.1667,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "REN-001",
+      "n_eligible": 36,
+      "tp": 0,
+      "fp": 6,
+      "tn": 30,
+      "fn": 0,
+      "accuracy": 0.8333,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.3903
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0
+      ],
+      "specificity": 0.8333,
+      "f1": 0.0,
+      "fpr": 0.1667,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "UEC-001",
+      "n_eligible": 123,
+      "tp": 2,
+      "fp": 0,
+      "tn": 75,
+      "fn": 46,
+      "accuracy": 0.626,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.3424,
+        1.0
+      ],
+      "recall": 0.0417,
+      "recall_ci95": [
+        0.0115,
+        0.1398
+      ],
+      "specificity": 1.0,
+      "f1": 0.08,
+      "fpr": 0.0,
+      "fnr": 0.9583
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "UEC-001",
+      "n_eligible": 123,
+      "tp": 48,
+      "fp": 27,
+      "tn": 48,
+      "fn": 0,
+      "accuracy": 0.7805,
+      "precision": 0.64,
+      "precision_ci95": [
+        0.527,
+        0.7394
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9259,
+        1.0
+      ],
+      "specificity": 0.64,
+      "f1": 0.7805,
+      "fpr": 0.36,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "UEC-001",
+      "n_eligible": 36,
+      "tp": 2,
+      "fp": 0,
+      "tn": 32,
+      "fn": 2,
+      "accuracy": 0.9444,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.3424,
+        1.0
+      ],
+      "recall": 0.5,
+      "recall_ci95": [
+        0.15,
+        0.85
+      ],
+      "specificity": 1.0,
+      "f1": 0.6667,
+      "fpr": 0.0,
+      "fnr": 0.5
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "UEC-001",
+      "n_eligible": 36,
+      "tp": 4,
+      "fp": 1,
+      "tn": 31,
+      "fn": 0,
+      "accuracy": 0.9722,
+      "precision": 0.8,
+      "precision_ci95": [
+        0.3755,
+        0.9638
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.5101,
+        1.0
+      ],
+      "specificity": 0.9688,
+      "f1": 0.8889,
+      "fpr": 0.0312,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "TMP-001",
+      "n_eligible": 123,
+      "tp": 1,
+      "fp": 0,
+      "tn": 119,
+      "fn": 3,
+      "accuracy": 0.9756,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.2065,
+        1.0
+      ],
+      "recall": 0.25,
+      "recall_ci95": [
+        0.0456,
+        0.6994
+      ],
+      "specificity": 1.0,
+      "f1": 0.4,
+      "fpr": 0.0,
+      "fnr": 0.75
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "TMP-001",
+      "n_eligible": 123,
+      "tp": 4,
+      "fp": 15,
+      "tn": 104,
+      "fn": 0,
+      "accuracy": 0.878,
+      "precision": 0.2105,
+      "precision_ci95": [
+        0.0851,
+        0.4333
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.5101,
+        1.0
+      ],
+      "specificity": 0.8739,
+      "f1": 0.3478,
+      "fpr": 0.1261,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "TMP-001",
+      "n_eligible": 36,
+      "tp": 1,
+      "fp": 0,
+      "tn": 34,
+      "fn": 1,
+      "accuracy": 0.9722,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.2065,
+        1.0
+      ],
+      "recall": 0.5,
+      "recall_ci95": [
+        0.0945,
+        0.9055
+      ],
+      "specificity": 1.0,
+      "f1": 0.6667,
+      "fpr": 0.0,
+      "fnr": 0.5
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "TMP-001",
+      "n_eligible": 36,
+      "tp": 2,
+      "fp": 2,
+      "tn": 32,
+      "fn": 0,
+      "accuracy": 0.9444,
+      "precision": 0.5,
+      "precision_ci95": [
+        0.15,
+        0.85
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.3424,
+        1.0
+      ],
+      "specificity": 0.9412,
+      "f1": 0.6667,
+      "fpr": 0.0588,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "ACC-001",
+      "n_eligible": 123,
+      "tp": 11,
+      "fp": 15,
+      "tn": 92,
+      "fn": 5,
+      "accuracy": 0.8374,
+      "precision": 0.4231,
+      "precision_ci95": [
+        0.2554,
+        0.6105
+      ],
+      "recall": 0.6875,
+      "recall_ci95": [
+        0.444,
+        0.8584
+      ],
+      "specificity": 0.8598,
+      "f1": 0.5238,
+      "fpr": 0.1402,
+      "fnr": 0.3125
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "ACC-001",
+      "n_eligible": 123,
+      "tp": 4,
+      "fp": 23,
+      "tn": 84,
+      "fn": 12,
+      "accuracy": 0.7154,
+      "precision": 0.1481,
+      "precision_ci95": [
+        0.0592,
+        0.3248
+      ],
+      "recall": 0.25,
+      "recall_ci95": [
+        0.1018,
+        0.495
+      ],
+      "specificity": 0.785,
+      "f1": 0.186,
+      "fpr": 0.215,
+      "fnr": 0.75
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "ACC-001",
+      "n_eligible": 36,
+      "tp": 10,
+      "fp": 1,
+      "tn": 23,
+      "fn": 2,
+      "accuracy": 0.9167,
+      "precision": 0.9091,
+      "precision_ci95": [
+        0.6226,
+        0.9838
+      ],
+      "recall": 0.8333,
+      "recall_ci95": [
+        0.552,
+        0.953
+      ],
+      "specificity": 0.9583,
+      "f1": 0.8696,
+      "fpr": 0.0417,
+      "fnr": 0.1667
+    },
+    {
+      "dataset": "smartbugs_curated",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "ACC-001",
+      "n_eligible": 36,
+      "tp": 3,
+      "fp": 2,
+      "tn": 22,
+      "fn": 9,
+      "accuracy": 0.6944,
+      "precision": 0.6,
+      "precision_ci95": [
+        0.2307,
+        0.8824
+      ],
+      "recall": 0.25,
+      "recall_ci95": [
+        0.0889,
+        0.5323
+      ],
+      "specificity": 0.9167,
+      "f1": 0.3529,
+      "fpr": 0.0833,
+      "fnr": 0.75
+    },
+    {
+      "dataset": "solidifi_Re-entrancy",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "REN-001",
+      "n_eligible": 130,
+      "tp": 34,
+      "fp": 33,
+      "tn": 56,
+      "fn": 7,
+      "accuracy": 0.6923,
+      "precision": 0.5075,
+      "precision_ci95": [
+        0.3906,
+        0.6235
+      ],
+      "recall": 0.8293,
+      "recall_ci95": [
+        0.6874,
+        0.9147
+      ],
+      "specificity": 0.6292,
+      "f1": 0.6296,
+      "fpr": 0.3708,
+      "fnr": 0.1707
+    },
+    {
+      "dataset": "solidifi_Re-entrancy",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "REN-001",
+      "n_eligible": 130,
+      "tp": 41,
+      "fp": 51,
+      "tn": 38,
+      "fn": 0,
+      "accuracy": 0.6077,
+      "precision": 0.4457,
+      "precision_ci95": [
+        0.3483,
+        0.5474
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9143,
+        1.0
+      ],
+      "specificity": 0.427,
+      "f1": 0.6165,
+      "fpr": 0.573,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Re-entrancy",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "REN-001",
+      "n_eligible": 2,
+      "tp": 0,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Re-entrancy",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "REN-001",
+      "n_eligible": 2,
+      "tp": 0,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_tx.origin",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "TXO-001",
+      "n_eligible": 130,
+      "tp": 0,
+      "fp": 0,
+      "tn": 89,
+      "fn": 41,
+      "accuracy": 0.6846,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0857
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 1.0
+    },
+    {
+      "dataset": "solidifi_tx.origin",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "TXO-001",
+      "n_eligible": 130,
+      "tp": 41,
+      "fp": 2,
+      "tn": 87,
+      "fn": 0,
+      "accuracy": 0.9846,
+      "precision": 0.9535,
+      "precision_ci95": [
+        0.8454,
+        0.9872
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9143,
+        1.0
+      ],
+      "specificity": 0.9775,
+      "f1": 0.9762,
+      "fpr": 0.0225,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_tx.origin",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "TXO-001",
+      "n_eligible": 2,
+      "tp": 0,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_tx.origin",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "TXO-001",
+      "n_eligible": 2,
+      "tp": 0,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Timestamp-Dependency",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "TMP-001",
+      "n_eligible": 137,
+      "tp": 36,
+      "fp": 0,
+      "tn": 89,
+      "fn": 12,
+      "accuracy": 0.9124,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.9036,
+        1.0
+      ],
+      "recall": 0.75,
+      "recall_ci95": [
+        0.6122,
+        0.8508
+      ],
+      "specificity": 1.0,
+      "f1": 0.8571,
+      "fpr": 0.0,
+      "fnr": 0.25
+    },
+    {
+      "dataset": "solidifi_Timestamp-Dependency",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "TMP-001",
+      "n_eligible": 137,
+      "tp": 48,
+      "fp": 58,
+      "tn": 31,
+      "fn": 0,
+      "accuracy": 0.5766,
+      "precision": 0.4528,
+      "precision_ci95": [
+        0.3614,
+        0.5476
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9259,
+        1.0
+      ],
+      "specificity": 0.3483,
+      "f1": 0.6234,
+      "fpr": 0.6517,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Timestamp-Dependency",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "TMP-001",
+      "n_eligible": 4,
+      "tp": 2,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.3424,
+        1.0
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.3424,
+        1.0
+      ],
+      "specificity": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Timestamp-Dependency",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "TMP-001",
+      "n_eligible": 4,
+      "tp": 2,
+      "fp": 2,
+      "tn": 0,
+      "fn": 0,
+      "accuracy": 0.5,
+      "precision": 0.5,
+      "precision_ci95": [
+        0.15,
+        0.85
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.3424,
+        1.0
+      ],
+      "specificity": 0.0,
+      "f1": 0.6667,
+      "fpr": 1.0,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Unhandled-Exceptions",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "UEC-001",
+      "n_eligible": 130,
+      "tp": 0,
+      "fp": 0,
+      "tn": 89,
+      "fn": 41,
+      "accuracy": 0.6846,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0857
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 1.0
+    },
+    {
+      "dataset": "solidifi_Unhandled-Exceptions",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "UEC-001",
+      "n_eligible": 130,
+      "tp": 41,
+      "fp": 4,
+      "tn": 85,
+      "fn": 0,
+      "accuracy": 0.9692,
+      "precision": 0.9111,
+      "precision_ci95": [
+        0.7927,
+        0.9649
+      ],
+      "recall": 1.0,
+      "recall_ci95": [
+        0.9143,
+        1.0
+      ],
+      "specificity": 0.9551,
+      "f1": 0.9535,
+      "fpr": 0.0449,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Unhandled-Exceptions",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "UEC-001",
+      "n_eligible": 2,
+      "tp": 0,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Unhandled-Exceptions",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "UEC-001",
+      "n_eligible": 2,
+      "tp": 0,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "accuracy": 1.0,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 0.0
+    },
+    {
+      "dataset": "solidifi_Unchecked-Send",
+      "cohort": "all_analyzed",
+      "tool": "SmartShield",
+      "rule": "UEC-001",
+      "n_eligible": 137,
+      "tp": 0,
+      "fp": 0,
+      "tn": 89,
+      "fn": 48,
+      "accuracy": 0.6496,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.0741
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 1.0
+    },
+    {
+      "dataset": "solidifi_Unchecked-Send",
+      "cohort": "all_analyzed",
+      "tool": "Slither",
+      "rule": "UEC-001",
+      "n_eligible": 137,
+      "tp": 2,
+      "fp": 4,
+      "tn": 85,
+      "fn": 46,
+      "accuracy": 0.635,
+      "precision": 0.3333,
+      "precision_ci95": [
+        0.0968,
+        0.7
+      ],
+      "recall": 0.0417,
+      "recall_ci95": [
+        0.0115,
+        0.1398
+      ],
+      "specificity": 0.9551,
+      "f1": 0.0741,
+      "fpr": 0.0449,
+      "fnr": 0.9583
+    },
+    {
+      "dataset": "solidifi_Unchecked-Send",
+      "cohort": "completed_only",
+      "tool": "SmartShield",
+      "rule": "UEC-001",
+      "n_eligible": 4,
+      "tp": 0,
+      "fp": 0,
+      "tn": 2,
+      "fn": 2,
+      "accuracy": 0.5,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.6576
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 1.0
+    },
+    {
+      "dataset": "solidifi_Unchecked-Send",
+      "cohort": "completed_only",
+      "tool": "Slither",
+      "rule": "UEC-001",
+      "n_eligible": 4,
+      "tp": 0,
+      "fp": 0,
+      "tn": 2,
+      "fn": 2,
+      "accuracy": 0.5,
+      "precision": 0.0,
+      "precision_ci95": [
+        0.0,
+        0.0
+      ],
+      "recall": 0.0,
+      "recall_ci95": [
+        0.0,
+        0.6576
+      ],
+      "specificity": 1.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "fnr": 1.0
+    }
+  ]
+}

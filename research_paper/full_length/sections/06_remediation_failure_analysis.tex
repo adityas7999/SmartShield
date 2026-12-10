@@ -1,0 +1,37 @@
+\section{Remediation Verification and Failure Analysis}
+\subsection{Automated Remediation Methodology}
+In \texttt{backend/app/remediation.py}, SmartShield implements five rule-specific regex and line-based source transformations:
+\begin{itemize}
+\item \textbf{\texttt{REN-001}:} Extracts external-call and storage-write line numbers from finding evidence and pops/re-inserts the storage write line immediately before the call line (Checks-Effects-Interactions reordering).
+\item \textbf{\texttt{TXO-001}:} Substitutes \texttt{\textbackslash btx\textbackslash .origin\textbackslash b} with \texttt{msg.sender} on the flagged line or within the target function body.
+\item \textbf{\texttt{ACC-001}:} Regex-matches \texttt{function <name>(...)\{} and inserts \texttt{require(msg.sender == <auth\_var>, "unauthorized");} at function entry, detecting \texttt{<auth\_var>} from evidence or state variable declarations.
+\item \textbf{\texttt{UEC-001}:} Inserts \texttt{require(var, "call failed");} after assigned low-level calls or rewrites bare \texttt{target.call(...);} statements into \texttt{(bool success, ) = ...; require(success, "call failed")}.
+\item \textbf{\texttt{TMP-001}:} Rewrites \texttt{==} to \texttt{>=}, \texttt{!=} to \texttt{<}, or replaces \texttt{block.timestamp \%} with \texttt{uint256(\allowbreak keccak256(\allowbreak abi.encodePacked(\allowbreak blockhash(block.number - 1), msg.sender))) \%}.
+\end{itemize}
+Notably, neither OpenZeppelin's \texttt{ReentrancyGuard} nor an \texttt{onlyOwner} modifier generator is implemented in \texttt{remediation.py}.
+
+\subsection{Independent Slither Verification (RQ5)}
+Table~\ref{tab:remediation_full} and Fig.~\ref{fig:remediation_full} present our remediation audit across 21 internal rule-contract pairs (14 vulnerable contracts) and 31 SmartBugs Curated pairs (25 contracts) where SmartShield emitted findings. On the internal corpus, 20/21 patches (95.2\%) generated and recompiled cleanly (\texttt{F06\_TokenVesting\_ren\_vuln} \texttt{UEC-001} failed pattern matching), and 17/21 (81.0\%) eliminated SmartShield's target rule (3 contracts held two findings of the same rule, and single-finding \texttt{generate\_patch()} fixed only the first). On SmartBugs Curated, 24/31 patches (77.4\%) generated and recompiled (7 \texttt{ACC-001} cases failed function-header regex matching, e.g., constructors or fallback functions) and 21/31 (67.7\%) cleared SmartShield.
+
+Crucially, independent Slither verification exposed a substantial gap between self-rescanning and external validation:
+\begin{itemize}
+\item Among cases where Slither flagged the target class pre-patch ($18$ internal, $15$ Curated), Slither confirmed complete post-patch elimination (\texttt{slither\_post\_hits == 0}) in \textbf{8/18 (44.4\%)} internal cases (4/4 \texttt{REN-001}, 4/4 \texttt{TXO-001}) and \textbf{5/15 (33.3\%)} Curated cases (3/5 \texttt{REN-001} on \texttt{wallet\_02}, \texttt{wallet\_03}, and \texttt{wallet\_04}; 2/2 \texttt{TXO-001} on \texttt{mycontract.sol} and \texttt{phishable.sol}).
+\item Conversely, across \texttt{UEC-001} (6 internal, 1 Curated) and \texttt{TMP-001} (1 internal), patches that compiled and cleared SmartShield still triggered Slither post-patch because Slither's \texttt{low-level-calls} detector flags any low-level call regardless of \texttt{require(ok)}, and \texttt{TMP-001}'s \texttt{blockhash} substitution triggers Slither's \texttt{weak-prng} check.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_remediation.pdf}
+\caption{Remediation funnel across 21 internal and 31 SmartBugs Curated cases, comparing self-rescan clearance with independent Slither verification.}
+\label{fig:remediation_full}
+\end{figure}
+
+\subsection{Systematic Failure Categorization}
+Integrating our raw logs (\texttt{unsupported\_reasons\_summary.csv}) with code inspection reveals five primary root causes:
+\begin{enumerate}
+\item \textbf{Compiler Pinning Mismatch:} \texttt{compile.cjs} rejects all Solidity $<0.8.20$ contracts, causing 100\% failure across all 793 external legacy contracts. Even under version-aware routing, range pragmas (\texttt{>=0.4.22 <0.6.0}) require minimum-satisfiable version resolution for \texttt{0.5.x} keywords such as \texttt{address payable}.
+\item \textbf{AST \texttt{null} Deserialization Crashes:} \texttt{solc 0.4.x} emits JSON \texttt{null} for optional AST keys; calling \texttt{nlohmann::json::value(key, default)} throws \texttt{type\_error.306} on 14 Curated and 22 Wild contracts (e.g., \texttt{parity\_wallet\_bug\_2.sol}, \texttt{blackjack.sol}, \texttt{smart\_billions.sol}).
+\item \textbf{Fail-Closed Inheritance and Helper Gates:} Inheritance (\texttt{contract->inherited}) blocks functions in 42/310 SolidiFI contracts per \texttt{ERC20Detailed} method and 61/237 Wild contracts per \texttt{StandardToken} method, while internal helper calls (\texttt{Ownable.transferOwnership}, \texttt{Log.AddMessage}) block additional entry points.
+\item \textbf{Detector Scope and \texttt{.send()} Omission:} \texttt{UEC-001} fails on all 48 SolidiFI \texttt{Unchecked-Send} contracts and most Curated unchecked calls because \texttt{low(c)} in \texttt{analyzer.cpp:71} excludes \texttt{CallKind::send}. \texttt{REN-001} misses 21 Curated reentrancies where state deductions occur without a preceding storage-key \texttt{require} guard or reside in \texttt{0.4.x} functions blocked by internal calls. \texttt{TXO-001} misses 41 SolidiFI \texttt{tx.origin} contracts where the injected \texttt{buggy\_*} function resides inside an inherited contract or compares \texttt{tx.origin} against a non-state parameter.
+\item \textbf{ML Extractor Null-Body Crashes:} \texttt{ml/features/extractor.py:128} invokes \texttt{body.get(...)} when \texttt{func.get("body", \{\})} returns \texttt{None} on abstract/interface declarations.
+\end{enumerate}

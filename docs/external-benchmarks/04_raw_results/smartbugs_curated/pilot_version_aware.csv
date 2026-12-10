@@ -1,0 +1,22 @@
+dataset,contract_id,sha256,pragma,solc_version,config,compile_ok,analysis_ok,status,error_msg,compile_ms,core_ms,total_ms,findings_total,findings_rules,unsupported_rules
+smartbugs-curated,FibonacciBalance.sol,c8a55221e35af45563035f3a0a04542e418e328c9c670fac1df0e2e5fb7f4d46,^0.4.22,0.4.25,version_aware,True,True,partial,,32.14,29.76,61.9,0,,ACC-001;REN-001;TMP-001;TXO-001;UEC-001
+smartbugs-curated,arbitrary_location_write_simple.sol,296d8ac45ec2653113649443838d8ee51648753f3f9b0284f3cb2cbed1482ecd,^0.4.25,0.4.25,version_aware,True,True,partial,,28.06,24.82,52.87,0,,ACC-001;REN-001;TMP-001;TXO-001;UEC-001
+smartbugs-curated,incorrect_constructor_name1.sol,256ee028cbc0ddadcfc17285fd9f4846bbfd12c1d72037ea8736db51e49c7ec4,^0.4.24,0.4.25,version_aware,True,True,completed,,24.39,23.59,47.98,1,ACC-001,
+smartbugs-curated,incorrect_constructor_name2.sol,9d5fdd3c79cd977c78dad2f86850e4368e438425d50c9389a8a6e5c2244da9fc,^0.4.24,0.4.25,version_aware,True,True,completed,,23.9,23.49,47.39,1,ACC-001,
+smartbugs-curated,incorrect_constructor_name3.sol,31313d7801cfc7f7ad4f859a02ea70a6919629cfeeb8a644a9c07b5742ab9ee4,^0.4.24,0.4.25,version_aware,True,True,completed,,22.54,22.99,45.53,1,ACC-001,
+smartbugs-curated,mapping_write.sol,c683e344fb2f493c6894997d1f9bb28547e4a75c0edfc2e8b9522d9c83ffd7a1,^0.4.24,0.4.25,version_aware,True,True,completed,,28.8,27.23,56.03,0,,
+smartbugs-curated,multiowned_vulnerable.sol,633cfefda3935f2e924f4644f711a3b5f885a820744b76bfb022aba38ec17312,^0.4.23,0.4.25,version_aware,True,True,partial,,36.54,30.04,66.58,1,ACC-001,ACC-001;REN-001;TMP-001;TXO-001;UEC-001
+smartbugs-curated,mycontract.sol,cee727656506c85d2c31f9ca13f5863bba9e1d8a6973aed67183ac9cb445637d,^0.4.24,0.4.25,version_aware,True,True,completed,,25.71,19.63,45.34,2,ACC-001;TXO-001,
+smartbugs-curated,parity_wallet_bug_1.sol,27af5caf56313afeafd469491a06cc4a2a3b7be43a5ca2dd83d802d1a5960b10,0.4.9,0.4.25,version_aware,False,False,compile_failed,solc_0.4.25_error: Source file requires different compiler version (current compiler is 0.4.25+commit.59dbf8f1.Windows.msvc - note that nightly builds are considered to be strictly less than the released version,27.28,0.0,27.28,0,,
+smartbugs-curated,parity_wallet_bug_2.sol,1493e0d2fab10fab40cfa91f96aade1bc3cfe10dbc90b431352f66fdd1a2b3a4,^0.4.9,0.4.25,version_aware,True,False,analyzer_failed,"analyzer_exit_2: SmartShield analyzer error: [json.exception.type_error.306] cannot use value() with null
+",81.89,56.68,138.58,0,,
+smartbugs-curated,phishable.sol,50c0042b0f75b0dbbc698b3486d9e53b50e1ab599d261d806f7cee0d573cb9ea,^0.4.22,0.4.25,version_aware,True,True,completed,,23.54,23.36,46.9,2,ACC-001;TXO-001,
+smartbugs-curated,proxy.sol,64ff12b96d0abc010d2eef81928c1a6b8b4d1a0180c6b2d6da24d6146646903a,^0.4.24,0.4.25,version_aware,True,True,completed,,25.71,21.6,47.31,1,ACC-001,
+smartbugs-curated,rubixi.sol,4a32cfa89b24d8759d1ca8ccc32a6208c42516cf28849d7c6ac750661a8c0628,^0.4.15,0.4.25,version_aware,True,True,partial,,46.71,37.43,84.14,0,,ACC-001;REN-001;TMP-001;TXO-001;UEC-001
+smartbugs-curated,simple_suicide.sol,6bd103afa6b7241495ac479ba94d4a5e60597f7382ceb4e787648d1b207e8bcf,^0.4.0,0.4.25,version_aware,True,True,completed,,25.11,24.79,49.91,0,,
+smartbugs-curated,unprotected0.sol,43808fa68560f2ecd40a6659e89b1dd0da9a2de194e603195a87d574c8f9aec2,^0.4.15,0.4.25,version_aware,True,True,completed,,25.16,23.09,48.24,2,ACC-001,
+smartbugs-curated,wallet_02_refund_nosub.sol,d513b27d873393f36f8c9c3fe9f45e3bbc1f9aa21bad087f6754eb59ae839edb,^0.4.24,0.4.25,version_aware,True,True,completed,,35.48,42.33,77.81,2,ACC-001;REN-001,
+smartbugs-curated,wallet_03_wrong_constructor.sol,37c6b031177087b11a350174cc6b91012940b4b24d4edb3554f2303c9d681156,^0.4.24,0.4.25,version_aware,True,True,completed,,41.24,40.44,81.68,2,ACC-001;REN-001,
+smartbugs-curated,wallet_04_confused_sign.sol,73b5494684cfda678eefb6c0af176602455b285e5ad406cdd9971c0f30d0b675,^0.4.24,0.4.25,version_aware,True,True,completed,,34.27,36.37,70.65,2,ACC-001;REN-001,
+smartbugs-curated,BECToken.sol,cdae8dad86397922a3221c5399190d809da3c0b81019e74cc537a6c04a0eb059,^0.4.16,0.4.25,version_aware,True,True,partial,,90.68,53.2,143.88,1,ACC-001,ACC-001;REN-001;TMP-001;TXO-001;UEC-001
+smartbugs-curated,insecure_transfer.sol,d94bd65e6bbe934949a487873836e1cb28a4bdacc65852520e822b758efdd261,^0.4.10,0.4.25,version_aware,True,True,completed,,25.36,22.0,47.35,0,,

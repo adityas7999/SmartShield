@@ -1,0 +1,400 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{SmartShield: Empirical Evaluation of Fail-Closed Static Analysis, Latency, and Remediation on External Solidity Benchmarks}
+
+\author{\IEEEauthorblockN{Vikas Maral}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+vikas.maral@vit.edu}
+\and
+\IEEEauthorblockN{Aditya Mukund Pathak}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+aditya.pathak241@vit.edu}
+\and
+\IEEEauthorblockN{Aditya Arun Parit}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+aditya.parit24@vit.edu}
+\and
+\IEEEauthorblockN{Aayush Rajesh Pathrabe}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+aayush.pathrabe24@vit.edu}
+\and
+\IEEEauthorblockN{Aditya Bajirao Shermale}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+aditya.shermale24@vit.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Automated pre-deployment auditing of Ethereum smart contracts faces a persistent trade-off between precision and coverage: heuristic static analyzers often emit high false-positive rates, whereas unsound abstractions mask missed vulnerabilities as clean passes. We evaluate SmartShield, a C++20 AST/IR/CFG analyzer combining semver Solidity compilation (\texttt{0.4.25}--\texttt{0.8.20}), null-safe AST ingestion, inheritance linearization, modifier expansion, short-circuit boolean CFG lowering, and bounded internal calls with per-function fail-closed gates across five weakness rules (reentrancy, \texttt{tx.origin} authorization, access control, unchecked low-level calls, and timestamp dependence), paired with optional shadow logistic regression and line-based remediation. On an internal 28-contract Solidity~0.8.20 corpus, SmartShield attains 0.9333 deterministic Macro F1. Across 793 external contracts---SmartBugs Curated (143), SolidiFI (350), and a 300-contract stratified SmartBugs Wild sample---multi-version compilation succeeds on 98.6\% (141/143), 84.0\% (294/350), and 87.0\% (261/300) with zero analyzer crashes across all 696 compiled sources, completing 66.8\%--88.5\% of functions and explicitly isolating unsupported constructs. Against Slither~0.11.6 on mutually analyzed contracts, SmartShield outperforms on SolidiFI Timestamp-Dependency (F1 = 0.976 vs.\ 0.636, zero FPs), SolidiFI Re-entrancy (F1 = 0.661 vs.\ 0.641), Curated Timestamp (F1 = 0.571 vs.\ 0.278), and Curated Access Control (F1 = 0.429 vs.\ 0.208; 0.556 with 1.000 precision on completed contracts), ties at 1.000 F1 on SolidiFI \texttt{tx.origin} and Unhandled-Exceptions, and reaches F1 = 0.941 (vs.\ 0.873) on completed-only Curated unchecked calls. Small-corpus ML fails to generalize externally (Curated reentrancy F1 = 0.000), native multi-version analysis averages 63.8~ms end-to-end on Curated contracts (24.9~ms core), and Slither confirms post-patch clearance on 8/18 internal and 23/89 Curated pre-flagged remediation cases.
+\end{abstract}
+
+\begin{IEEEkeywords}
+smart contract security, static analysis, fail-closed verification, control flow graph, automated remediation, Solidity
+\end{IEEEkeywords}
+
+% --- Inlined from sections/01_introduction.tex ---
+\section{Introduction}
+Smart contracts deployed on the Ethereum Virtual Machine (EVM) govern high-value financial state under immutable execution semantics~\cite{atzei2017survey,chen2020survey}. Pre-deployment static and symbolic analyzers are therefore central to automated auditing workflows~\cite{feist2019slither,luu2016making,mueller2018mythril}. Yet large-scale empirical evaluations demonstrate a persistent tension between precision and coverage: heuristic pattern matchers generate substantial false-alarm volumes across benign contracts~\cite{durieux2020empirical,ghaleb2020effective}, whereas symbolic engines frequently exhaust time budgets on loops and complex storage layouts~\cite{durieux2020empirical}. Furthermore, unsound abstractions that silently skip unmodeled constructs mask false negatives as clean passes, violating the soundiness principle~\cite{livshits2015soundiness} of explicitly signaling analysis boundaries.
+
+SmartShield is a C++20 AST/IR/CFG static analysis framework paired with multi-version Solidity dispatch, an optional shadow-mode machine learning (ML) module, and a line-based automated remediation loop targeting five Smart Contract Weakness Classification (SWC) categories: reentrancy (\texttt{REN-001}, SWC-107), \texttt{tx.origin} authorization (\texttt{TXO-001}, SWC-115), authority-replacement access control (\texttt{ACC-001}, SWC-105/106), unchecked low-level calls (\texttt{UEC-001}, SWC-104), and timestamp dependence (\texttt{TMP-001}, SWC-116/120). Unlike heuristic analyzers that report best-effort approximations on arbitrary Solidity syntax, SmartShield merges C3-linearized inheritance chains, expands modifiers, models short-circuit CFG predicates and bounded internal call summaries, and enforces conservative \emph{per-function fail-closed} structural gates: when a function encounters loops, inline assembly, unresolved external callees, or deep internal recursion, traversal of that function stops and emits an explicit \texttt{unsupported} entry (\texttt{partial} contract status) rather than silently discarding valid findings elsewhere or guessing.
+
+In this paper, we evaluate SmartShield through an audited, reproducible empirical study spanning its internal 28-contract test corpus and 793 external contracts from SmartBugs Curated ($N=143$)~\cite{durieux2020empirical}, SolidiFI-benchmark ($N=350$, 9,369 injected bugs)~\cite{ghaleb2020effective}, and a stratified pilot sample of SmartBugs Wild ($N=300$ of 47,398 contracts, random seed 42). We investigate four research questions:
+\begin{itemize}
+\item \textbf{RQ1 (Compatibility and Coverage):} What compilation, stability, and function- vs.\ contract-level completion coverage does multi-version SmartShield achieve under per-function fail-closed gates on historical and wild contracts?
+\item \textbf{RQ2 (Detection vs.\ Slither):} On mutually eligible contracts, how does SmartShield compare with Slither~0.11.6~\cite{feist2019slither} in precision, recall, and F1 across all five supported SWC classes?
+\item \textbf{RQ3 (ML Generalization and Latency):} Does SmartShield's small-corpus ML classifier generalize beyond its synthetic development set, and how do native compilation and C++20 core analysis scale end-to-end?
+\item \textbf{RQ4 (Remediation Reliability):} How often do SmartShield's automated patches compile, clear target detectors, and pass independent re-verification by Slither?
+\end{itemize}
+
+Our verified contributions are: (1) an architectural and rule-level specification of SmartShield's C++20 IR/CFG engine with inheritance linearization, modifier expansion, bounded internal calls, short-circuit branch modeling, and function-level fail-closed reporting; (2) a reproducible evaluation across 793 external contracts demonstrating zero analyzer crashes across 696 compiled sources, 66.8\%--88.5\% function-level completion, and high precision against Slither~0.11.6 (1.000 F1 on SolidiFI \texttt{tx.origin} and Unhandled-Exceptions, 0.976 on SolidiFI Timestamp-Dependency, and 0.941 on completed-only Curated \texttt{UEC-001}); (3) latency profiling showing 58.4~ms internal and 63.8~ms Curated mean end-to-end runtime under native \texttt{solc}, alongside empirical proof that small-corpus ML still fails to generalize; and (4) a Slither detector-clearance audit across 124 remediation attempts (21 internal, 103 Curated).
+
+% --- Inlined from sections/02_architecture.tex ---
+\section{System Architecture and Detection Model}
+Fig.~\ref{fig:arch} illustrates SmartShield's implemented pipeline across its C++20 core (\texttt{core/src/}) and Python orchestration (\texttt{backend/app/}, \texttt{ml/}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig_architecture.pdf}
+\caption{SmartShield pipeline: semver multi-version compilation, null-safe C++20 IR/CFG engine with inheritance/modifier/short-circuit lowering and per-function fail-closed reporting, optional shadow ML (\texttt{SMARTSHIELD\_ENABLE\_ML}), and regex/line-based remediation.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Multi-Version AST Ingestion, IR, and Function-Level Gates}
+SmartShield's compiler dispatcher (\texttt{compiler.py}) parses contract \texttt{pragma solidity} constraints, resolves local relative imports across multi-file sources, selects the highest compatible native \texttt{solc} binary across \texttt{0.4.25}, \texttt{0.5.17}, \texttt{0.6.12}, \texttt{0.7.6}, and \texttt{0.8.20} (or \texttt{solc-js} fallback), and records explicit \texttt{compiler\_version\_conflict} or \texttt{unsupported} errors plus the exact \texttt{compilerVersion} used. In \texttt{ir.cpp}, null- and type-safe accessors prevent schema crashes on \texttt{solc 0.4.x} optional AST attributes (\texttt{null} documentation, scopes, or bodies), while normalization unwraps legacy \texttt{.call.value(v)()} / \texttt{.gas(g)()} expressions, recognizes old-style named constructors (\texttt{function ContractName}), classifies pure builtin identifiers (\texttt{sha3}, \texttt{keccak256}, \texttt{ecrecover}), and merges base state variables and modifiers across \texttt{linearizedBaseContracts}.
+
+For each public or external entry point, \texttt{ir\_builder.cpp} and \texttt{cfg.cpp} expand supported modifiers inline, lower short-circuit \texttt{\&\&}/\texttt{||} conditions into explicit CFG decision edges, and build $G=(V,E,v_{\text{entry}},v_{\text{norm}},v_{\text{exc}})$. Unlike classic SSA/dominance-frontier IRs~\cite{cytron1991efficiently}, dominance checks \texttt{dominates(d,t)} run BFS reachability from $v_{\text{entry}}$ excluding $d$. Rather than rejecting an entire contract when one routine exceeds the model, \texttt{analyzer.cpp} executes per-function fail-closed gates~\cite{livshits2015soundiness} recorded in \texttt{functionResults}: a function emits \texttt{unsupported} only if it contains loops, \texttt{try/catch}, inline assembly, \texttt{storage} pointers or tuple storage writes, \texttt{++}/\texttt{-{}-}, unresolved external/library callees, call chains exceeding depth~3, multi-call expressions with ambiguous order, or CFG traversals exceeding 4,096 visits. An iterative heap worklist replaces recursive DFS to prevent call-stack overflow on deep CFGs.
+
+\subsection{Path-Sensitive Rule Visitors}
+On passing functions, \texttt{analyzer.cpp} runs bounded iterative path exploration (depth $\le 3$ internal calls, \texttt{visits} $\le 4096$) tracking symbolic equalities, mutex flags, checked storage reads, open call windows, and pending call outcomes:
+\begin{itemize}
+\item \textbf{\texttt{REN-001} (Reentrancy):} Tracks storage reads in branch/guard predicates (\texttt{st.checks}) and boolean reentrancy mutex guards, opens an interaction window on callback-capable calls (excluding \texttt{staticcall}, \texttt{view}, and \texttt{pure} targets), and fires when a subsequent write mutates an aliasing storage key (\texttt{alias == 1}). Unresolved key aliasing yields \texttt{unsupported}.
+\item \textbf{\texttt{TXO-001} (\texttt{tx.origin}):} Fires on state writes or external/\texttt{selfdestruct} calls under a controlling \texttt{==}/\texttt{!=} guard comparing \texttt{tx.origin} against an authority state variable, suppressing benign \texttt{tx.origin == msg.sender} EOA checks.
+\item \textbf{\texttt{ACC-001} (Access Control):} Identifies authority state variables of type \texttt{address} (\texttt{owner}, \texttt{admin}, \texttt{administrator}, or variables compared to \texttt{msg.sender}/\texttt{tx.origin}) and fires when a non-constructor public/external function mutates the authority variable without immediate-caller authorization. Arbitrary non-authority asset drains lie outside this predicate.
+\item \textbf{\texttt{UEC-001} (Unchecked Calls):} Tracks \texttt{low(c)} calls---\texttt{low\_level}, \texttt{send}, \texttt{delegatecall}, and \texttt{staticcall}---in \texttt{st.pending}, firing at \texttt{normal\_exit} if the boolean success return value is neither checked by \texttt{require}/\texttt{assert} nor consumed along error branches.
+\item \textbf{\texttt{TMP-001} (Timestamp):} Fires when \texttt{block.timestamp} (or \texttt{now}) appears in a controlling strict equality (\texttt{==}/\texttt{!=}) over a state write or external call, or as the dividend of modulo (\texttt{\%}) arithmetic, treating inequality bounds as safe intervals.
+\end{itemize}
+
+\subsection{Shadow ML and Line-Based Remediation}
+Under \texttt{SMARTSHIELD\_ENABLE\_ML=true}, \texttt{ml\_adapter.py} invokes five per-rule \texttt{LogisticRegression} pipelines over null-safe Python JSON-AST features (\texttt{semantic-cfg-v1}, contrasted with opcode n-gram models~\cite{wang2021contractward}) as advisory metadata only. Separately, unlike symbolic program repair~\cite{nguyen2021sguard} or bytecode rewriting~\cite{rodler2021evmpatch}, \texttt{remediation.py} applies targeted line/regex transformations (swapping state writes before external calls, rewriting \texttt{tx.origin}, inserting authority \texttt{require} guards, wrapping bare \texttt{.call}/\texttt{.send} statements in \texttt{require}, and hardening \texttt{==}/\texttt{\%} timestamp predicates across \texttt{0.4.x}--\texttt{0.8.x} syntax), then recompiles and re-scans via SmartShield.
+
+% --- Inlined from sections/03_methodology.tex ---
+\section{Experimental Design}
+\subsection{Datasets and Ground Truth}
+We evaluated SmartShield across its internal corpus and three official external datasets (with no synthetic pragma edits):
+\begin{enumerate}
+\item \textbf{Internal ML Corpus ($N=28$, 14 families):} 14 vulnerable/secure Solidity~0.8.20 pairs (\texttt{F01}--\texttt{F14}, 140 rule-level annotations), partitioned by family into 10 train, 6 validation, and 8 locked-test contracts (plus 4 \texttt{F13}--\texttt{F14} timestamp contracts).
+\item \textbf{SmartBugs Curated ($N=143$, commit \texttt{230e6491}):} Independently annotated real-world contracts spanning 10 categories (208 vulnerability labels), dominated by \texttt{0.4.x} pragmas; 20 use inheritance and 28 use loops.
+\item \textbf{SolidiFI-Benchmark ($N=350$, commit \texttt{72ab2fc5}):} 50 base contracts across 7 injected bug categories (9,369 injected bug rows~\cite{ghaleb2020effective}), predominantly \texttt{0.5.x}; 252/350 (72.0\%) use inheritance. We evaluate each supported bug category against the 100 contracts in unsupported categories (\texttt{Overflow-Underflow}, \texttt{TOD}) as negative controls, avoiding cross-contamination.
+\item \textbf{SmartBugs Wild Sample ($N=300$ of 47,398, commit \texttt{91ec1757}):} Reproducible pilot (random seed 42) stratified uniformly (75 per file-size quartile): 90.3\% \texttt{0.4.x}, 5.7\% \texttt{0.5.x}, 76.0\% inherited, 30.7\% with loops. Because Wild lacks verified ground truth, we report coverage, runtime, and finding counts only.
+\end{enumerate}
+
+\subsection{Compiler Configuration, Baseline, and Metrics}
+Following multi-version evaluation practices~\cite{diangelo2023smartbugs2,ren2021empirical}, SmartShield dispatches isolated native \texttt{solc} binaries (\texttt{0.4.25}, \texttt{0.5.17}, \texttt{0.6.12}, \texttt{0.7.6}, \texttt{0.8.20}) matching each contract's semver pragma constraint (for context, a single pinned \texttt{0.8.20} compiler fails to compile all 793 legacy external contracts). As an established baseline, we executed \textbf{Slither~0.11.6}~\cite{feist2019slither} using the exact same selected \texttt{solc} binary per contract (60~s timeout), mapping Slither detectors directly to SmartShield rules (\texttt{REN-001}: \texttt{reentrancy-*}; \texttt{TXO-001}: \texttt{tx-origin}; \texttt{ACC-001}: \texttt{unprotected-upgrade}, \texttt{suicidal}, \texttt{arbitrary-send-eth}; \texttt{UEC-001}: \texttt{unchecked-lowlevel}, \texttt{unchecked-send}, \texttt{low-level-calls}; \texttt{TMP-001}: \texttt{timestamp}, \texttt{weak-prng}).
+
+To prevent metric inflation~\cite{ren2021empirical}, compilation failures and \texttt{unsupported} entries were recorded explicitly and never scored as true negatives. Slither mappings are approximate rather than semantically equivalent (notably, \texttt{low-level-calls} is informational and flags checked calls). Detection metrics (Precision, Recall, F1, FPR) with 95\% Wilson confidence intervals~\cite{wilson1927probable} were computed over contracts mutually analyzed by both SmartShield and Slither ($n=137$ on Curated, plus the $n=69$ \texttt{completed}-only subset; $n=126$ per SolidiFI category across 42 shared base templates). Latency was measured on Windows~AMD64 across 5 repeated trials per contract (140 internal \texttt{0.8.20} runs; 120 Curated multi-version runs across 24 contracts). Remediation was evaluated on all 21 internal and 103 Curated finding pairs with independent pre- and post-patch Slither checks.
+
+% --- Inlined from tables/tab_coverage.tex ---
+\begin{table}[t]
+\caption{Compiler Compatibility and Per-Function Fail-Closed Coverage}
+\label{tab:coverage}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+\textbf{Dataset} & \textbf{Tool} & \textbf{N} & \textbf{Comp.\ OK} & \textbf{Anal.\ OK} & \textbf{Full Compl.} & \textbf{Part.} & \textbf{Func.\ Compl.} \\
+\midrule
+Curated & SmartShield & 143 & 141 (98.6\%) & 141 (98.6\%) & 71 (49.7\%) & 70 & 500/748 (66.8\%) \\
+Curated & Slither 0.11.6 & 143 & 138 (96.5\%) & 138 (96.5\%) & 138 (96.5\%) & 0 & --- \\
+\midrule
+SolidiFI & SmartShield & 350 & 294 (84.0\%) & 294 (84.0\%) & 40 (11.4\%) & 254 & 10721/12109 (88.5\%) \\
+SolidiFI & Slither 0.11.6 & 350 & 294 (84.0\%) & 294 (84.0\%) & 294 (84.0\%) & 0 & --- \\
+\midrule
+Wild (samp.) & SmartShield & 300 & 261 (87.0\%) & 261 (87.0\%) & 63 (21.0\%) & 198 & 2610/3739 (69.8\%) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% --- Inlined from tables/tab_detection.tex ---
+\begin{table*}[t]
+\caption{Head-to-Head Detection Performance: SmartShield vs.\ Slither 0.11.6 on Mutually Eligible Contracts}
+\label{tab:detection}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+\textbf{Dataset / Category} & \textbf{Rule} & \textbf{$n$} & \textbf{Tool} & \textbf{TP} & \textbf{FP} & \textbf{TN} & \textbf{FN} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} \\
+\midrule
+SmartBugs Curated (Reentrancy) & REN-001 & 137 & SmartShield & 16 & 8 & 101 & 12 & \textbf{0.667} & 0.571 & 0.615 \\
+ & & 137 & Slither & 28 & 29 & 80 & 0 & 0.491 & \textbf{1.000} & \textbf{0.659} \\
+SmartBugs Curated (Unchecked Low-Level) & UEC-001 & 137 & SmartShield & 37 & 22 & 64 & 14 & \textbf{0.627} & 0.725 & 0.673 \\
+ & & 137 & Slither & 51 & 35 & 51 & 0 & 0.593 & \textbf{1.000} & \textbf{0.745} \\
+SmartBugs Curated (Time Manipulation) & TMP-001 & 137 & SmartShield & 2 & 0 & 132 & 3 & \textbf{1.000} & 0.400 & \textbf{0.571} \\
+ & & 137 & Slither & 5 & 26 & 106 & 0 & 0.161 & \textbf{1.000} & 0.278 \\
+SmartBugs Curated (Access Control) & ACC-001 & 137 & SmartShield & 6 & 5 & 115 & 11 & \textbf{0.545} & \textbf{0.353} & \textbf{0.429} \\
+ & & 137 & Slither & 5 & 26 & 94 & 12 & 0.161 & 0.294 & 0.208 \\
+\midrule
+Curated \texttt{completed}-only Subset & UEC-001 & 69 & SmartShield & 24 & 3 & 42 & 0 & \textbf{0.889} & \textbf{1.000} & \textbf{0.941} \\
+ & & 69 & Slither & 24 & 7 & 38 & 0 & 0.774 & \textbf{1.000} & 0.873 \\
+Curated \texttt{completed}-only Subset & ACC-001 & 69 & SmartShield & 5 & 0 & 56 & 8 & \textbf{1.000} & \textbf{0.385} & \textbf{0.556} \\
+ & & 69 & Slither & 3 & 18 & 38 & 10 & 0.143 & 0.231 & 0.176 \\
+\midrule
+SolidiFI: Re-entrancy vs.\ Neg.\ Controls & REN-001 & 126 & SmartShield & 42 & 43 & 41 & 0 & \textbf{0.494} & \textbf{1.000} & \textbf{0.661} \\
+ & & 126 & Slither & 42 & 47 & 37 & 0 & 0.472 & \textbf{1.000} & 0.641 \\
+SolidiFI: Timestamp-Dep.\ vs.\ Neg.\ Controls & TMP-001 & 126 & SmartShield & 40 & 0 & 84 & 2 & \textbf{1.000} & 0.952 & \textbf{0.976} \\
+ & & 126 & Slither & 42 & 48 & 36 & 0 & 0.467 & \textbf{1.000} & 0.636 \\
+SolidiFI: \texttt{tx.origin} vs.\ Neg.\ Controls & TXO-001 & 126 & SmartShield & 42 & 0 & 84 & 0 & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} \\
+ & & 126 & Slither & 42 & 0 & 84 & 0 & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} \\
+SolidiFI: Unhandled-Exc.\ vs.\ Neg.\ Controls & UEC-001 & 126 & SmartShield & 42 & 0 & 84 & 0 & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} \\
+ & & 126 & Slither & 42 & 0 & 84 & 0 & \textbf{1.000} & \textbf{1.000} & \textbf{1.000} \\
+SolidiFI: Unchecked-Send vs.\ Neg.\ Controls & UEC-001$^\dagger$ & 126 & SmartShield & 0 & 0 & 84 & 42 & 0.000 & 0.000 & 0.000 \\
+ & & 126 & Slither & 0 & 0 & 84 & 42 & 0.000 & 0.000 & 0.000 \\
+\bottomrule
+\multicolumn{11}{l}{\footnotesize $^\dagger$Unsuitable operationalisation: all 1,266 injected stubs in this category use reverting \texttt{.transfer()} rather than \texttt{.send()}.}
+\end{tabular}
+\end{table*}
+
+% --- Inlined from sections/04_results.tex ---
+\section{Experimental Results}
+\subsection{Compilation, Stability, and Function-Level Coverage (RQ1)}
+Table~\ref{tab:coverage} and Fig.~\ref{fig:coverage} summarize execution coverage across all 793 external contracts. Semver-guided native dispatch compiles \textbf{98.6\%} of SmartBugs Curated (141/143 entries; 140 unique contracts), \textbf{84.0\%} of SolidiFI (294/350; 8 base templates carry unbounded \texttt{>=0.5.x} pragmas routing to \texttt{0.8.20}), and \textbf{87.0\%} of Wild (261/300; 18 parse failures, 20 unsupported legacy pragmas, 1 conflict). Defensive JSON AST ingestion and heap-allocated CFG traversal achieve \textbf{0 analyzer crashes across all 696 compiled executions} (process stability, not full semantic coverage).
+
+Because fail-closed gates operate per function rather than aborting whole contracts, SmartShield completes \textbf{66.8\%} of functions in Curated (500/748 entries; 493/740 unique, 66.6\%), \textbf{88.5\%} in SolidiFI (10,721/12,109), and \textbf{69.8\%} in Wild (2,610/3,739), yielding full-contract completion rates of \textbf{49.7\%} (71/143), \textbf{11.4\%} (40/350), and \textbf{21.0\%} (63/300). Across Wild ($n=261$ analyzed), SmartShield reports 36 findings across 29 contracts (\texttt{REN-001}: 29, \texttt{UEC-001}: 5, \texttt{ACC-001}: 2).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.90\columnwidth]{figures/fig_coverage.pdf}
+\caption{Multi-version compilation, zero-crash analysis completion, completed functions, and full-contract completion across 793 external contracts.}
+\label{fig:coverage}
+\end{figure}
+
+\subsection{Detection Effectiveness vs.\ Slither (RQ2)}
+Table~\ref{tab:detection} and Fig.~\ref{fig:detection} compare SmartShield against Slither~0.11.6 on mutually analyzed contracts. On \textbf{SmartBugs Curated} ($n=137$), SmartShield matches or exceeds Slither's precision on every rule:
+\begin{itemize}
+\item On \texttt{TMP-001} and \texttt{ACC-001}, SmartShield leads on F1 (\textbf{0.571} vs.\ 0.278, zero FPs on \texttt{TMP-001}; \textbf{0.429} vs.\ 0.208 on \texttt{ACC-001}). On the self-selected \texttt{completed}-only subset ($n=69$ passing fail-closed gates), \texttt{ACC-001} attains 1.000 precision (95\% CI $[0.566,1.000]$) and F1=\textbf{0.556} vs.\ Slither's 0.176.
+\item On \texttt{UEC-001} and \texttt{REN-001}, Slither edges ahead on overall F1 due to full contract coverage (0.745 vs.\ \textbf{0.673} on \texttt{UEC-001}; 0.659 vs.\ \textbf{0.615} on \texttt{REN-001}), whereas SmartShield preserves tighter precision (0.667 vs.\ 0.491 on \texttt{REN-001}). On the \texttt{completed}-only subset ($n=69$), SmartShield reaches 1.000 recall and F1=\textbf{0.941} on \texttt{UEC-001} (vs.\ Slither's 0.873).
+\end{itemize}
+
+On \textbf{SolidiFI} ($n=126$ per category), SmartShield outperforms Slither on \texttt{Timestamp-Dependency} (F1=\textbf{0.976}, Precision=1.000 $[0.912,1.000]$, 0~FPs vs.\ Slither F1=0.636 with 48~FPs) and \texttt{Re-entrancy} (F1=\textbf{0.661} vs.\ 0.641, fewer FPs: 43 vs.\ 47), and ties Slither at \textbf{1.000 F1} (TP=42, FP=0, FN=0) on both \texttt{tx.origin} and \texttt{Unhandled-Exceptions}. Both analyzers record 0.000 on \texttt{Unchecked-Send}$^\dagger$; across all 50 contracts, all 1,266 injected stubs use reverting \texttt{.transfer()} rather than \texttt{.send()}, classifying this category as an unsuitable operationalisation rather than genuine \texttt{.send()} failure.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig_detection_comparison.pdf}
+\caption{Per-rule F1 comparison of SmartShield vs.\ Slither 0.11.6 on (a) SmartBugs Curated ($n=137$) and (b) SolidiFI vs.\ negative controls ($n=126$).}
+\label{fig:detection}
+\end{figure*}
+
+\subsection{ML Generalization Gap and Latency Scaling (RQ3)}
+On the 28-contract internal Solidity~0.8.20 corpus, deterministic rules achieve Macro F1=\textbf{0.9333} (1.0000 on \texttt{REN-001}, \texttt{TXO-001}, \texttt{ACC-001}, \texttt{UEC-001}; 0.6667 on \texttt{TMP-001} ignoring ternary syntax), while the internal \texttt{LogisticRegression} models fit all 5 classes at F1=1.0000. When evaluated without retraining across 141 compiled Curated contracts with zero extractor crashes, external ML F1 drops to \textbf{0.000} (\texttt{REN-001}), \textbf{0.364} (\texttt{UEC-001}), \textbf{0.500} (\texttt{TMP-001}), and \textbf{0.375} (\texttt{ACC-001}). Thus, the small-corpus ML component remains strictly advisory and does not generalize to historical real-world code.
+
+Table~\ref{tab:latency} and Fig.~\ref{fig:latency} summarize native multi-version runtime across 5 trials per contract. End-to-end execution averages \textbf{58.4~ms} on the 28 internal Solidity~0.8.20 contracts (35.8~ms compile, \textbf{22.6~ms} C++20 core, P99=66.2~ms) and \textbf{63.8~ms} across 24 external Curated contracts (38.9~ms compile, \textbf{24.9~ms} core, P95=125.0~ms, P99=153.7~ms), confirming sub-100~ms typical latency with mild LOC scaling.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/fig_latency.pdf}
+\caption{(a) Native \texttt{solc} compilation vs.\ C++20 core latency; (b) mean core latency scaling by contract LOC.}
+\label{fig:latency}
+\end{figure}
+
+\subsection{Automated Remediation and Detector Clearance (RQ4)}
+Across 21 internal finding pairs, \texttt{remediation.py} recompiles 20/21 patches (95.2\%) and clears SmartShield's detector in 17/21 cases (81.0\%). Across 103 Curated pairs, 81/103 (78.6\%) recompile and 70/103 (68.0\%) clear SmartShield. Among cases initially flagged by Slither pre-patch, post-patch Slither detector absence holds in \textbf{8/18} internal cases (4/4 \texttt{REN-001}, 4/4 \texttt{TXO-001}, 0/9 \texttt{UEC-001}, 0/1 \texttt{TMP-001}; 3 \texttt{ACC-001} unflagged pre-patch) and \textbf{23/89} Curated cases (20/25 \texttt{REN-001}, 2/2 \texttt{TXO-001}, 1/60 \texttt{UEC-001}, 0/2 \texttt{TMP-001}; 12 \texttt{ACC-001} and 1 \texttt{TXO-001} unflagged pre-patch). Post-patch \texttt{UEC-001}/\texttt{TMP-001} still trigger Slither's \texttt{low-level-calls} and \texttt{weak-prng} checks, and detector clearance does not establish semantic equivalence.
+
+% --- Inlined from tables/tab_latency_remediation.tex ---
+\begin{table}[t]
+\caption{Native Multi-Version Latency Breakdown (ms, 5 Trials/Contract)}
+\label{tab:latency}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Cohort (Runs)} & \textbf{Phase} & \textbf{Mean} & \textbf{Med.} & \textbf{P95} & \textbf{P99} \\
+\midrule
+Internal 0.8.20 & Native \texttt{solc} compile & 35.8 & 35.8 & 39.9 & 42.4 \\
+(28 contracts, & C++20 core engine & 22.6 & 22.6 & 25.9 & 26.5 \\
+140 runs) & End-to-end & 58.4 & 58.3 & 64.7 & 66.2 \\
+\midrule
+Curated Multi-Ver & Native \texttt{solc} compile & 38.9 & 34.3 & 77.3 & 88.9 \\
+(24 contracts, & C++20 core engine & 24.9 & 21.5 & 47.2 & 62.1 \\
+120 runs) & End-to-end & 63.8 & 55.5 & 125.0 & 153.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- Inlined from sections/05_discussion.tex ---
+\section{Discussion, Limitations, and Conclusion}
+\subsection{Failure Mechanisms and Threats to Validity}
+Three structural boundaries explain remaining recall loss: (1) per-function fail-closed gates intentionally mark unresolved external/library callees (32.9\%--50.7\% of analyzed contracts), loops/assembly/\texttt{try-catch} (27.1\%--38.7\%), complex expressions, and depth $>3$ internal calls as \texttt{unsupported}; (2) unbounded \texttt{>=0.5.x} SolidiFI pragmas resolve under semver to \texttt{0.8.20} and fail compilation for both tools (56/350); and (3) \texttt{ACC-001} models authority-slot overwriting rather than arbitrary asset drains.
+
+Key threats to validity: (a) only Slither~0.11.6 ran locally (Mythril~\cite{mueller2018mythril}, Oyente~\cite{luu2016making}, VerX~\cite{permenev2020verx}, SmartCheck~\cite{tikhomirov2018smartcheck}, Securify~\cite{tsankov2018securify}, and GPTScan~\cite{sun2024gptscan} were not executed) and its rule mapping is approximate; (b) SolidiFI injects multiple bugs across 50 shared base templates (42 compiled), introducing family correlation so nominal Wilson CIs understate variance; and (c) static post-patch detector clearance does not establish behavioral equivalence.
+
+\subsection{Related Work Comparison}
+Empirical benchmarks~\cite{durieux2020empirical,ghaleb2020effective,ren2021empirical} highlight widespread precision--coverage trade-offs and motivate standardized harnesses such as SmartBugs~2.0~\cite{diangelo2023smartbugs2}. Slither~\cite{feist2019slither} (\texttt{SlithIR}), SmartCheck~\cite{tikhomirov2018smartcheck} (XML ASTs), and Securify~\cite{tsankov2018securify} (Datalog) maximize static coverage, whereas Oyente~\cite{luu2016making}, Mythril~\cite{mueller2018mythril}, and VerX~\cite{permenev2020verx} solve heavier path or temporal constraints. ML/GNN/LLM detectors~\cite{wang2021contractward,zhuang2020smart,sun2024gptscan} and verified repair systems (sGuard~\cite{nguyen2021sguard}, EVMPatch~\cite{rodler2021evmpatch}) contrast with SmartShield's deterministic per-function fail-closed model~\cite{livshits2015soundiness} and lightweight line patching.
+
+\subsection{Conclusion}
+Across 793 external contracts, multi-version SmartShield runs in 63.8~ms end-to-end with zero process crashes, completes 66.8\%--88.5\% of functions conservatively, and rivals or outperforms Slither~0.11.6 in precision on Curated \texttt{TMP-001} (F1=0.571), Curated \texttt{ACC-001} (F1=0.429; 0.556 completed-only), completed-only \texttt{UEC-001} (F1=0.941), SolidiFI \texttt{Timestamp-Dependency} (F1=0.976), \texttt{tx.origin} (1.000), and \texttt{Unhandled-Exceptions} (1.000). Explicit \texttt{unsupported} diagnostics delineate remaining loop, library, and interprocedural boundaries while confirming that small-corpus ML fails to generalize externally.
+
+
+% Generated by IEEEtran.bst, version: 1.14 (2015/08/26)
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{#1}
+\csname url@samestyle\endcsname
+\providecommand{\newblock}{\relax}
+\providecommand{\bibinfo}[2]{#2}
+\providecommand{\BIBentrySTDinterwordspacing}{\spaceskip=0pt\relax}
+\providecommand{\BIBentryALTinterwordstretchfactor}{4}
+\providecommand{\BIBentryALTinterwordspacing}{\spaceskip=\fontdimen2\font plus
+\BIBentryALTinterwordstretchfactor\fontdimen3\font minus
+  \fontdimen4\font\relax}
+\providecommand{\BIBforeignlanguage}[2]{{%
+\expandafter\ifx\csname l@#1\endcsname\relax
+\typeout{** WARNING: IEEEtran.bst: No hyphenation pattern has been}%
+\typeout{** loaded for the language `#1'. Using the pattern for}%
+\typeout{** the default language instead.}%
+\else
+\language=\csname l@#1\endcsname
+\fi
+#2}}
+\providecommand{\BIBdecl}{\relax}
+\BIBdecl
+
+\bibitem{atzei2017survey}
+N.~Atzei, M.~Bartoletti, and T.~Cimoli, ``A survey of attacks on {Ethereum}
+  smart contracts ({SoK}),'' in \emph{Proceedings of the 6th International
+  Conference on Principles of Security and Trust (POST)}.\hskip 1em plus 0.5em
+  minus 0.4em\relax Springer, 2017, pp. 164--186.
+
+\bibitem{chen2020survey}
+H.~Chen, M.~Pendleton, L.~Njilla, and S.~Xu, ``A survey on {Ethereum} systems
+  security: Vulnerabilities, attacks, and defenses,'' \emph{ACM Computing
+  Surveys}, vol.~53, no.~3, pp. 1--43, 2020.
+
+\bibitem{feist2019slither}
+J.~Feist, G.~Grieco, and A.~Groce, ``Slither: A static analysis framework for
+  smart contracts,'' in \emph{Proceedings of the 2019 IEEE/ACM 2nd
+  International Workshop on Emerging Trends in Software Engineering for
+  Blockchain (WETSEB)}, 2019, pp. 8--15.
+
+\bibitem{luu2016making}
+L.~Luu, D.-H. Chu, H.~Olickel, P.~Saxena, and A.~Hobor, ``Making smart
+  contracts smarter,'' in \emph{Proceedings of the 2016 ACM SIGSAC Conference
+  on Computer and Communications Security (CCS)}, 2016, pp. 254--269.
+
+\bibitem{mueller2018mythril}
+B.~Mueller, ``Smashing {Ethereum} smart contracts for fun and actual profit,''
+  in \emph{HITB Security Conference (HITBSecConf)}, Amsterdam, 2018.
+
+\bibitem{durieux2020empirical}
+T.~Durieux, J.~F. Ferreira, R.~Abreu, and P.~Cruz, ``Empirical review of
+  automated analysis tools on 47,587 {Ethereum} smart contracts,'' in
+  \emph{Proceedings of the ACM/IEEE 42nd International Conference on Software
+  Engineering (ICSE)}, 2020, pp. 530--541.
+
+\bibitem{ghaleb2020effective}
+A.~Ghaleb and K.~Pattabiraman, ``How effective are smart contract analysis
+  tools? evaluating smart contract static analysis tools using bug injection,''
+  in \emph{Proceedings of the 29th ACM SIGSOFT International Symposium on
+  Software Testing and Analysis (ISSTA)}, 2020, pp. 415--427.
+
+\bibitem{livshits2015soundiness}
+B.~Livshits, M.~Sridharan, Y.~Smaragdakis, O.~Lhot{\'a}k, J.~N. Amaral,
+  B.-Y.~E. Chang, S.~Z. Guyer, U.~P. Khedker, A.~M{\o}ller, and D.~Vardoulakis,
+  ``In defense of soundiness: A manifesto,'' \emph{Communications of the ACM},
+  vol.~58, no.~2, pp. 44--46, 2015.
+
+\bibitem{cytron1991efficiently}
+R.~Cytron, J.~Ferrante, B.~K. Rosen, M.~N. Wegman, and F.~K. Zadeck,
+  ``Efficiently computing static single assignment form and the control
+  dependence graph,'' \emph{ACM Transactions on Programming Languages and
+  Systems (TOPLAS)}, vol.~13, no.~4, pp. 451--490, 1991.
+
+\bibitem{wang2021contractward}
+W.~Wang, J.~Song, G.~Xu, Y.~Li, H.~Wang, and C.~Su, ``{ContractWard}: Automated
+  vulnerability detection models for {Ethereum} smart contracts,'' \emph{IEEE
+  Transactions on Network Science and Engineering}, vol.~8, no.~2, pp.
+  1133--1144, 2021.
+
+\bibitem{nguyen2021sguard}
+T.~D. Nguyen, L.~H. Pham, and J.~Sun, ``{sGuard}: Towards fixing vulnerable
+  smart contracts automatically,'' in \emph{Proceedings of the 2021 IEEE
+  Symposium on Security and Privacy (SP)}, 2021, pp. 1215--1229.
+
+\bibitem{rodler2021evmpatch}
+M.~Rodler, W.~Li, G.~O. Karame, and L.~Davi, ``{EVMPatch}: Timely and automated
+  patching of {Ethereum} smart contracts,'' in \emph{Proceedings of the 30th
+  USENIX Security Symposium (USENIX Security)}, 2021, pp. 1289--1306.
+
+\bibitem{diangelo2023smartbugs2}
+M.~di~Angelo, T.~Durieux, J.~F. Ferreira, and G.~Salzer, ``{SmartBugs} 2.0: An
+  execution framework for weakness detection in {Ethereum} smart contracts,''
+  in \emph{Proceedings of the 38th IEEE/ACM International Conference on
+  Automated Software Engineering (ASE)}, 2023, pp. 2102--2105.
+
+\bibitem{ren2021empirical}
+M.~Ren, Z.~Yin, F.~Ma, Z.~Xu, Y.~Jiang, C.~Sun, H.~Li, and Y.~Cai, ``Empirical
+  evaluation of smart contract testing: What is the best choice?'' in
+  \emph{Proceedings of the 30th ACM SIGSOFT International Symposium on Software
+  Testing and Analysis (ISSTA)}, 2021, pp. 566--579.
+
+\bibitem{wilson1927probable}
+E.~B. Wilson, ``Probable inference, the law of succession, and statistical
+  inference,'' \emph{Journal of the American Statistical Association}, vol.~22,
+  no. 158, pp. 209--212, 1927.
+
+\bibitem{permenev2020verx}
+A.~Permenev, D.~Dimitrov, P.~Tsankov, D.~Drachsler-Cohen, and M.~Vechev,
+  ``{VerX}: Safety verification of smart contracts,'' in \emph{Proceedings of
+  the 2020 IEEE Symposium on Security and Privacy (SP)}, 2020, pp. 1661--1677.
+
+\bibitem{tikhomirov2018smartcheck}
+S.~Tikhomirov, E.~Voskresenskaya, I.~Ivanitskiy, R.~Takhaviev, E.~Marchenko,
+  and Y.~Alexandrov, ``{SmartCheck}: Static analysis of {Ethereum} smart
+  contracts,'' in \emph{Proceedings of the 2018 IEEE/ACM 1st International
+  Workshop on Emerging Trends in Software Engineering for Blockchain (WETSEB)},
+  2018, pp. 9--16.
+
+\bibitem{tsankov2018securify}
+P.~Tsankov, A.~Dan, D.~Drachsler-Cohen, A.~Gervais, F.~B{\"u}nzli, and
+  M.~Vechev, ``Securify: Practical security analysis of smart contracts,'' in
+  \emph{Proceedings of the 2018 ACM SIGSAC Conference on Computer and
+  Communications Security (CCS)}, 2018, pp. 67--82.
+
+\bibitem{sun2024gptscan}
+Y.~Sun, D.~Wu, Y.~Xue, H.~Liu, H.~Wang, Z.~Xu, X.~Xie, and Y.~Liu, ``{GPTScan}:
+  Detecting logic vulnerabilities in smart contracts by combining {GPT} with
+  program analysis,'' in \emph{Proceedings of the IEEE/ACM 46th International
+  Conference on Software Engineering (ICSE)}, 2024, pp. 1--13.
+
+\bibitem{zhuang2020smart}
+Y.~Zhuang, Z.~Liu, P.~Qian, Q.~Liu, X.~Wang, and Q.~He, ``Smart contract
+  vulnerability detection using graph neural network,'' in \emph{Proceedings of
+  the 29th International Joint Conference on Artificial Intelligence (IJCAI)},
+  2020, pp. 3283--3290.
+
+\end{thebibliography}
+
+\end{document}

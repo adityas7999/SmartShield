@@ -49,21 +49,15 @@
   },
   {
     "file": "TXO_uncertain.sol",
-    "category": "uncertain",
+    "category": "varied",
     "counts": {
-      "TXO-001": 0,
+      "TXO-001": 1,
       "REN-001": 0,
       "ACC-001": 0,
       "UEC-001": 0,
       "TMP-001": 0
     },
-    "unsupported": [
-      "TXO-001",
-      "REN-001",
-      "ACC-001",
-      "UEC-001",
-      "TMP-001"
-    ]
+    "unsupported": []
   },
   {
     "file": "REN_direct.sol",
@@ -177,7 +171,7 @@
   },
   {
     "file": "ACC_uncertain.sol",
-    "category": "uncertain",
+    "category": "safe",
     "counts": {
       "TXO-001": 0,
       "REN-001": 0,
@@ -185,13 +179,7 @@
       "UEC-001": 0,
       "TMP-001": 0
     },
-    "unsupported": [
-      "TXO-001",
-      "REN-001",
-      "ACC-001",
-      "UEC-001",
-      "TMP-001"
-    ]
+    "unsupported": []
   },
   {
     "file": "UEC_direct.sol",
@@ -471,13 +459,7 @@
       "UEC-001": 0,
       "TMP-001": 0
     },
-    "unsupported": [
-      "TXO-001",
-      "REN-001",
-      "ACC-001",
-      "UEC-001",
-      "TMP-001"
-    ]
+    "unsupported": []
   },
   {
     "file": "InternalGuard.sol",
@@ -489,13 +471,7 @@
       "UEC-001": 0,
       "TMP-001": 0
     },
-    "unsupported": [
-      "TXO-001",
-      "REN-001",
-      "ACC-001",
-      "UEC-001",
-      "TMP-001"
-    ]
+    "unsupported": []
   },
   {
     "file": "CompositeGuard.sol",
@@ -503,17 +479,11 @@
     "counts": {
       "TXO-001": 0,
       "REN-001": 0,
-      "ACC-001": 0,
+      "ACC-001": 1,
       "UEC-001": 0,
       "TMP-001": 0
     },
-    "unsupported": [
-      "TXO-001",
-      "REN-001",
-      "ACC-001",
-      "UEC-001",
-      "TMP-001"
-    ]
+    "unsupported": []
   },
   {
     "file": "AllCompleted.sol",
@@ -649,13 +619,7 @@
       "UEC-001": 0,
       "TMP-001": 0
     },
-    "unsupported": [
-      "TXO-001",
-      "REN-001",
-      "ACC-001",
-      "UEC-001",
-      "TMP-001"
-    ]
+    "unsupported": []
   },
   {
     "file": "ChangedKey.sol",

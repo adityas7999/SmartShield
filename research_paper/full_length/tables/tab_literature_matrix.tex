@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\caption{Qualitative Comparison of SmartShield with Prior Smart Contract Security Frameworks}
+\label{tab:literature_matrix}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+\textbf{Tool} & \textbf{Paradigm} & \textbf{IR / Abstraction} & \textbf{Scope / Handling of Unmodeled Code} & \textbf{Remediation} \\
+\midrule
+Slither~\cite{feist2019slither} & Static AST + dataflow & SlithIR (SSA) & Interprocedural, inheritance-aware; heuristic detectors & None \\
+SmartCheck~\cite{tikhomirov2018smartcheck} & Pattern matching & XML AST + XPath & Syntactic AST patterns without CFG path sensitivity & None \\
+Securify~\cite{tsankov2018securify} & Declarative static & Dependency graph + Datalog & Compliance/violation patterns on EVM bytecode/IR & None \\
+Oyente~\cite{luu2016making} & Symbolic execution & EVM CFG + Z3 & Bytecode path exploration; loop/timeout bounds & None \\
+Mythril~\cite{mueller2018mythril} & Symbolic + taint & EVM bytecode + Z3 SMT & Inter-contract bytecode paths; path explosion limits & None \\
+Manticore~\cite{mossberg2019manticore} & Dynamic symbolic exec. & EVM bytecode + SMT & Deep trace exploration; high runtime overhead & None \\
+GPTScan~\cite{sun2024gptscan} & LLM + static confirmation & Prompting + AST/call graph & Logic bug candidates filtered by static checks & Textual \\
+\textbf{SmartShield} & \textbf{Deterministic AST/IR/CFG} & \textbf{Typed C++20 IR + BFS CFG} & \textbf{Intraprocedural; explicit fail-closed \texttt{unsupported} gates} & \textbf{Regex/line patches} \\
+\bottomrule
+\end{tabular}% 
+}
+\end{table*}

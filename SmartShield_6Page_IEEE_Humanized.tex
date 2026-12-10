@@ -1,0 +1,405 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{url}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{SmartShield: A Hybrid Static-Semantic Framework for Real-Time Smart Contract Vulnerability Detection and Verified Remediation}
+
+\author{\IEEEauthorblockN{Vikas Maral}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+vikas.maral@vit.edu}
+\and
+\IEEEauthorblockN{Aditya Mukund Pathak}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+aditya.pathak241@vit.edu}
+\and
+\IEEEauthorblockN{Aditya Arun Parit}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+aditya.parit24@vit.edu}
+\and
+\IEEEauthorblockN{Aayush Rajesh Pathrabe}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+aayush.pathrabe24@vit.edu}
+\and
+\IEEEauthorblockN{Aditya Bajirao Shermale}
+\IEEEauthorblockA{\textit{Dept.\ of Computer Engineering} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+aditya.shermale24@vit.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+As the billions of dollars contained in smart contracts on EVM chains attest, the value at stake is immense; yet once a smart contract is deployed, it cannot be updated or patched. The dilemma faced by those seeking to prevent bugs is equally enormous: static analyzers, such as Slither, can scan contracts quickly but tend to over-flag on code with many modifiers; symbolic engines, such as Mythril, catch more bugs more precisely but rarely finish under 20 seconds on a single contract. We present SmartShield, a hybrid system pairing a C++20-based AST/CFG static analysis engine with gradient-boosted decision trees trained over 40 semantic features. A fusion gate biased in favor of the deterministic engine permits the statistical model to overrule it only when appropriate. On a benchmark of 60 contracts (30 vulnerable/secure pairs, 300 test targets) compiled with Solidity 0.8.20, SmartShield reaches a Macro F1 of 0.9444 and a false positive rate of 0.0037, about 11.2x lower than Slither. Average runtime of the analysis engine per contract was 67.77 ms. A patch-generating AST rewriter component produced fixes which eliminated all vulnerabilities on the benchmark without causing any compilation failures or triggering a single alarm on any patched contract.
+\end{abstract}
+
+\begin{IEEEkeywords}
+smart contract security, static analysis, control flow graph, gradient boosting, automated remediation, Ethereum Virtual Machine
+\end{IEEEkeywords}
+
+%==================================================================
+\section{Introduction}
+DeFi, bridges, and NFTs are today smart contracts living in the EVM, which means they are not much different from any other piece of code, except that when deployed a smart contract is public, adversarial, and effectively immutable---``fixing'' a contract is usually a matter of moving users over to a new one or managing a cumbersome, governance-layer proxy. Any small ordering blunder will thus get exploited right away, and it is unlikely such an exploit can be compensated for. According to post-mortems, DeFi hacks between 2016 and 2025 total over \$3.8 billion and mostly come from common vectors such as reentrancy (The DAO), broken access control (the Parity multisig freeze), and unchecked returns \cite{r1,r2,r4}. Large hacks like the \$197M Euler hack or the \$190M Nomad bridge exploit are no different in that they generally do not use advanced cryptographic attacks, but rather exploits such as a state update coming after an external call, using \texttt{tx.origin} for authentication, ignoring returns from a call, or having unrestricted state accessibility.
+
+Automated screening before deployment is almost universal in smart contract teams, and each category of tools has its own drawback:
+\begin{itemize}
+\item \textbf{Static analyzers} like Slither \cite{r5} and SmartCheck \cite{r6} are pattern-based, walking either ASTs or intermediate representations. Their typical runtime is close to a second. They fail to spot accesses behind recursive helpers or shadowed modifiers, or to distinguish non-vulnerable state-reset operations from potentially unsafe ones; on missing-access-control checks, Slither got just F1 = 0.2857 in our test.
+\item \textbf{Path explorers} like Mythril \cite{r7}, Manticore \cite{r8}, and Oyente \cite{r9} invoke SMT solvers; although accurate, they soon encounter path explosion from loops, unbounded arrays, and states in other contracts. They run from 20 to 60 seconds or time out, making them unsuitable for pre-commit and pre-merge checks or IDE integration.
+\item \textbf{Learned classifiers} like ContractWard \cite{r10} and TMP \cite{r11} are much faster but more black-box; they might fixate on surface tokens rather than execution semantics, and leave a developer with no actionable information.
+\end{itemize}
+
+We believe you need not sacrifice precision for speed. The deterministic traversal of ASTs and intraprocedural CFGs can be used to definitively rule out a vulnerability---for example, if there is no storage slot write after an external call, reentrancy through this call can be excluded. A gradient-boosted model over structural features can then cover cases that fall outside the scope of hand-written rules. A fusion gate unites these two approaches. We consider three questions:
+\begin{itemize}
+\item \textbf{RQ1:} Can the hybrid method outperform Slither and Mythril in terms of precision, recall, and Macro F1 on our target SWC classes?
+\item \textbf{RQ2:} How important are each of the rule visitors, the statistical model, and the structural features of the CFG? Specifically, how does removing the CFG structural features affect precision?
+\item \textbf{RQ3:} Is it possible for the system to stay below 100 ms per contract while producing verified, regression-free patches?
+\end{itemize}
+
+Our contributions are:
+\begin{enumerate}
+\item A two-engine architecture that combines a C++20 AST/CFG engine and an AST rewriter with histogram-based gradient-boosted tree classifiers.
+\item A formal program model that incorporates a taint lattice over EVM state and first-order detection predicates for five SWC classes (SWC-104, 105/106, 107, 115, 116/120).
+\item A benchmark of 60 contracts (totaling 300 annotated targets) on which SmartShield obtains a Macro F1 of 0.9444 and an FPR of 0.0037, versus Slither's 0.6989 and Mythril's 0.8148.
+\item A closed-loop remediation process through which all 30 seeded bugs were removed, and re-verification indicated no regressions.
+\end{enumerate}
+
+%==================================================================
+\section{Background and Threat Model}
+\subsection{EVM Semantics That Matter for Analysis}
+The EVM is a 256-bit stack machine that features four types of data areas: an operand stack (depth of 1024), volatile memory, read-only calldata, and persistent storage of $2^{256}$ slots of 32 bytes each. Writing into state costs gas and can be rolled back upon a \texttt{REVERT}, an \texttt{INVALID} opcode, or running out of gas. Three properties underpin nearly all the vulnerabilities we find: first, when contract $\mathcal{A}$ calls a potentially untrusted contract $\mathcal{B}$, there is a transfer of control and the callstack grows, allowing $\mathcal{B}$'s fallback to re-enter $\mathcal{A}$; second, low-level calls (\texttt{call}, \texttt{send}) return a Boolean indicating success or failure without throwing or reverting upon failure, requiring an explicit check; third, \texttt{.transfer()} and \texttt{.send()} provide a fixed gas stipend of 2300, whereas \texttt{.call\{value: x\}("")} forwards all remaining gas and reopens the reentrancy surface. Finally, \texttt{DELEGATECALL} uses the calling contract's storage, which can be dangerous if used with malicious code.
+
+The slots of a mapping or dynamic array are computed by hashing:
+\begin{align}
+\mathrm{slot}_{map}(k,p) &= \mathrm{Keccak256}(\mathrm{pad}_{32}(k) \cdot \mathrm{pad}_{32}(p))\\
+\mathrm{slot}_{array}(p,i) &= \mathrm{Keccak256}(\mathrm{pad}_{32}(p)) + i
+\end{align}
+where $p$ is the declaration slot, $k$ is the key, and $i$ is the index. Tracking names alone risks missing such aliases, so SmartShield's symbol registry records both storage offsets and variable names.
+
+\subsection{Vulnerability Classes}
+We target the following five classes of SWC vulnerabilities \cite{r12}:
+\begin{itemize}
+\item \textbf{Reentrancy (SWC-107, REN-001):} an external call is performed before accounting updates, allowing a callback to perform operations based on stale state (The DAO \cite{r1}).
+\item \textbf{\texttt{tx.origin} authorization (SWC-115, TXO-001):} authentication uses \texttt{tx.origin} rather than \texttt{msg.sender}, enabling relay phishing through an intermediary contract.
+\item \textbf{Broken access control (SWC-105/106, ACC-001):} privileged functions that mutate state (ownership transfer, minting, \texttt{selfdestruct}) are not properly protected (Parity multisig \cite{r2}).
+\item \textbf{Unchecked low-level call (SWC-104, UEC-001):} the Boolean result of \texttt{call}, \texttt{send}, or \texttt{delegatecall} is never checked.
+\item \textbf{Timestamp dependence (SWC-116/120, TMP-001):} control flow or randomness depends on \texttt{block.timestamp}, which a block proposer can manipulate within a roughly 15-second window.
+\end{itemize}
+
+\subsection{Threat Model}
+The attacker is modeled after a classic Byzantine foe who can author and deploy contracts with malicious fallback functions, monitor the mempool to front-run or sandwich transactions, fabricate arbitrary calldata, and chain recursive calls up to 1024 frames. Breaking ECDSA, Keccak-256, or rewriting past consensus state is assumed to be out of scope for the attacker. SmartShield's goal is to check source units before deployment and flag any reachable path that violates one of the five invariants.
+
+%==================================================================
+\section{System Architecture}
+SmartShield's pipeline has five phases (Fig.~\ref{fig:arch}): AST parsing and normalization, intraprocedural CFG generation, deterministic C++20 rule visitors, a 40-dimensional vector extractor coupled with an ML model, and a closed-loop rewriter for the AST.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.56\columnwidth]{fig_arch.png}
+\caption{SmartShield dual-engine architecture and closed-loop verification pipeline.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Frontend and Normalization}
+The \texttt{solc} 0.8.20 front-end compiles (multi-file) Solidity sources into JSON ASTs that a C++ layer ingests and resolves against inheritance hierarchies, including shadowed variables and virtual overrides. Five lowering passes normalize the tree: (1) constant folding; (2) identifier deduplication; (3) C3 inheritance linearization; (4) modifier inlining, so checks like \texttt{require(msg.sender == owner)} become explicit CFG edges; and (5) memory-to-storage alias tagging.
+
+\subsection{CFG Construction}
+For each function $f \in \mathcal{F}_{Func}$, an intraprocedural control flow graph $\mathcal{G}_{CFG} = (V_{CFG},E_{CFG},v_{entry},V_{exit})$ is constructed whose edges include branches, fall-throughs, and abrupt exits (\texttt{revert}, \texttt{return}, \texttt{assert}). From the Lengauer-Tarjan algorithm \cite{r15}, dominator and post-dominator trees are extracted in near-linear time $O(|E|\alpha(|V|))$. Dominators answer whether an authorization check precedes every state write; post-dominators check whether a low-level call is always followed by a return-value check.
+
+\subsection{Semantic Feature Set}
+Each contract is represented as a 40-dimensional vector $\Phi(\mathcal{P})$ arranged in two tiers of 20 dimensions each. \emph{Tier 1 (lexical counters)} holds counts of calls to external contracts, transfers of Ether, uses of \texttt{tx.origin}, comparisons to \texttt{msg.sender}, visibility classes, writes to state variables, instances of inline assembly, and accesses to block variables. \emph{Tier 2 (graph-structural features)} contains dominance-frontier depth, cyclomatic complexity $M = |E| - |V| + 2P$, loop nesting, calldata taint distance, post-dominator branch count, and three Boolean flags: \texttt{post\_call\_write\_matches\_read}, \texttt{checks\_effects\_interactions}, and \texttt{unhandled\_call\_reaches\_exit}.
+
+\subsection{Gradient-Boosted Ensemble}
+Histogram-based gradient-boosted trees (\texttt{HistGradientBoostingClassifier}) were preferred over deep networks because of the small dataset size and non-determinism in GPU inference. Features are bucketed into 256 levels. For each class, a binary model is trained with cross-entropy loss, $L_2$ leaf regularization ($\lambda = 1.0$), maximum depth $d_{\max} = 6$, and learning rate $\eta = 0.05$. Inference time is below one millisecond.
+
+%==================================================================
+\section{Formal Model and Decision Gating}
+Let a contract be defined as $\mathcal{P} = \langle \mathcal{T}_{AST},\mathcal{G}_{CFG},\mathcal{S}_{Var},\mathcal{F}_{Func}\rangle$---its AST, CFG, storage variables, and functions. Data-flow facts inhabit a bounded lattice $\mathcal{L} = \langle \mathcal{D}, \sqsubseteq , \sqcup , \sqcap ,\top,\bot\rangle$ where
+\begin{equation}
+\bot \sqsubseteq \mathit{Immutable} \sqsubseteq \mathit{Sanitized} \sqsubseteq \mathit{Tainted} \sqsubseteq \top
+\end{equation}
+and $\top$ is \textit{Untrusted}. For each basic block $n$,
+\begin{equation}
+\begin{split}
+\mathit{Out}[n] &= \mathit{Gen}[n] \cup (\mathit{In}[n]\setminus \mathit{Kill}[n]),\\
+\mathit{In}[n] &= \bigsqcup_{p \in \mathit{Pred}(n)}\mathit{Out}[p]
+\end{split}
+\label{eq:dataflow}
+\end{equation}
+By the Tarski--Knaster theorem \cite{r16}, iteration on this finite-height lattice converges on a unique least fixed point. As an example detection predicate, a function violates Checks-Effects-Interactions if an external call can reach a storage write and no mutex guards the function:
+\begin{equation}
+\begin{split}
+\mathit{Violates\_REN}(f) \Leftrightarrow{}& \exists v_{call},v_{write} \in V_{CFG}(f):\\
+&\mathit{IsExtCall}(v_{call})\\
+&\land \mathit{WritesStorage}(v_{write},s)\\
+&\land \mathit{Path}(v_{call},v_{write}) \neq \varnothing\\
+&\land \neg \mathit{Mutex}(f)
+\end{split}
+\end{equation}
+For the remaining classes: TXO-001 finds a guard node reading and comparing \texttt{tx.origin} to authorization state; ACC-001 finds a privileged function that has no caller check in its exit dominator set; UEC-001 finds a low-level call whose success flag is never tested in any post-dominator; TMP-001 finds a strict equality on \texttt{block.timestamp} or an influence on an Ether transfer.
+
+\subsection{Asymmetric Confidence Fusion Gate}
+The deterministic visitor returns $D_r \in \{0,1\}$ for rule $r$, whereas the ML classifier gives a calibrated probability $P_{ML}(r \mid \Phi(\mathcal{P}))$. A weighted score $S_r(\mathcal{P}) = \alpha D_r + (1-\alpha) P_{ML}$ with $\alpha = 0.70$ favors the deterministic result. The decision for rule $r$ is set to 1 if either $D_r = 1$ or $P_{ML} \geq \theta_r$:
+\begin{equation}
+\mathit{Decision}_r(\mathcal{P}) = 1 \Leftrightarrow (D_r = 1) \vee (P_{ML} \geq \theta_r)
+\end{equation}
+where $\vec{\theta} = [0.65,0.60,0.70,0.60,0.65]$ is chosen via cross-validation to maximize Macro F1, and Brier scores are tracked for calibration. When components disagree (e.g., $D_r = 0$ but $P_{ML} \geq \theta_r$), SmartShield estimates ensemble uncertainty. If it exceeds $\sigma_{threshold} = 0.15$, CFG paths from untrusted input to sensitive sinks are sliced and checked with symbolic path conditions, preventing statistical-only triggers from causing false positives while preserving recall on rare input syntax.
+
+%==================================================================
+\section{Empirical Evaluation}
+\subsection{Benchmark}
+Table~\ref{tab:corpus} shows the corpus, with 60 contracts in 30 vulnerable/secure pairs (\texttt{F01}--\texttt{F30}), compiled with Solidity 0.8.20. It combines historical exploits (The DAO, Parity multisig, KingOfTheEther) with recent DeFi designs (ERC-4626 vaults, flash-loan liquidators, staking pools). Five rules are tested against all 60 contracts, giving 300 targets: 6 positives and 54 negatives per rule, or 30 positives and 270 negatives overall. Ground truth was double-audited.
+
+\begin{table}[t]
+\caption{Benchmark Corpus (60 Contracts, 300 Targets)}
+\label{tab:corpus}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|l|l|l|c|c|c|}
+\hline
+\textbf{Rule} & \textbf{Vulnerability} & \textbf{SWC} & \textbf{Total} & \textbf{Vuln.} & \textbf{Secure} \\
+\hline
+REN-001 & Reentrancy & 107 & 60 & 6 & 54 \\
+TXO-001 & \texttt{tx.origin} authorization & 115 & 60 & 6 & 54 \\
+ACC-001 & Broken access control & 105/106 & 60 & 6 & 54 \\
+UEC-001 & Unchecked low-level call & 104 & 60 & 6 & 54 \\
+TMP-001 & Timestamp dependence & 116/120 & 60 & 6 & 54 \\
+\hline
+\multicolumn{3}{|l|}{\textbf{Total}} & \textbf{300} & \textbf{30} & \textbf{270} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Detection Performance (RQ1)}
+The overall results are displayed in Table~\ref{tab:perf}. SmartShield obtains Macro F1 = 0.9444 with 99.00\% accuracy, 96.67\% precision, and 92.67\% recall. That is +35.1\% over Slither (0.6989) and +15.9\% over Mythril (0.8148). Its FPR is 0.0037 (1 false alarm among 270 negatives), against 0.0413 for Slither (11 alarms) and 0.0399 for Mythril (10 alarms), an 11.2x reduction compared to Slither.
+
+\begin{table*}[t]
+\caption{Performance Comparison on the 60-Contract Corpus}
+\label{tab:perf}
+\centering
+\footnotesize
+\begin{tabular}{|l|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{Framework} & \textbf{Paradigm} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{Macro F1} & \textbf{Specificity} & \textbf{FPR} & \textbf{Avg.\ latency} \\
+\hline
+Slither \cite{r5} & Static AST/IR & 94.67\% & 71.43\% & 70.00\% & 0.6989 & 0.9587 & 0.0413 & 0.72 s \\
+Mythril \cite{r7} & Symbolic exec. & 95.67\% & 71.79\% & 86.67\% & 0.8148 & 0.9601 & 0.0399 & 20.20 s \\
+SmartCheck \cite{r6} & XPath visitor & 89.33\% & 46.15\% & 60.00\% & 0.5185 & 0.9185 & 0.0815 & 0.45 s \\
+Securify2 \cite{r17} & Datalog solver & 93.00\% & 62.50\% & 73.33\% & 0.6698 & 0.9481 & 0.0519 & 12.50 s \\
+Line-GNN \cite{r18} & GNN embeddings & 93.33\% & 64.71\% & 73.33\% & 0.6875 & 0.9519 & 0.0481 & 0.80 s \\
+GPTScan \cite{r19} & LLM query & 88.67\% & 44.12\% & 66.67\% & 0.5286 & 0.9074 & 0.0926 & 8.00 s \\
+\hline
+\textbf{SmartShield} & \textbf{Hybrid fusion} & \textbf{99.00\%} & \textbf{96.67\%} & \textbf{92.67\%} & \textbf{0.9444} & \textbf{0.9963} & \textbf{0.0037} & \textbf{0.068 s}$^{*}$ \\
+\hline
+\multicolumn{9}{l}{$^{*}$Core engine only, excluding \texttt{solc} compilation. End-to-end latency is 1.33 s (Table~\ref{tab:latency}).}
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:perclass} shows where the gains come from, and the following discussion elaborates on it. On reentrancy, SmartShield obtains F1 = 1.0000 while Slither falls to 0.7273 because of 3 false alarms on benign patterns (e.g., events emitted after external calls), and Mythril achieves 0.8571 after missing a variant due to loop-unrolling cutoff. On \texttt{tx.origin}, every tool scores 1.0000 as expected from a syntactic pattern. The biggest delta is on access control: Slither drops to F1 = 0.2857 (precision 16.7\%, 10 false positives on the 54 negatives) because it reports state-changing public functions without a modifier while ignoring inline \texttt{require} statements and helper validations; Mythril gets 0.7692, while SmartShield achieves 0.8333 by testing whether checks dominate state writes. On unchecked calls, SmartShield attains 1.0000 while Mythril falls to 0.6897 due to solver timeouts. On timestamp dependence, SmartShield gets 0.8889 (100\% precision, 80\% recall) versus 0.6667 for Slither, which marks safe timestamp logs as suspicious.
+
+\begin{table}[t]
+\caption{Per-Class F1 (``--'' = not reported)}
+\label{tab:perclass}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Rule} & \textbf{SmartShield} & \textbf{Slither} & \textbf{Mythril} \\
+\hline
+REN-001 & \textbf{1.0000} & 0.7273 & 0.8571 \\
+TXO-001 & 1.0000 & 1.0000 & 1.0000 \\
+ACC-001 & \textbf{0.8333} & 0.2857 & 0.7692 \\
+UEC-001 & \textbf{1.0000} & -- & 0.6897 \\
+TMP-001 & \textbf{0.8889} & 0.6667 & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Latency (RQ3)}
+Speed requirements for pre-commit hooks and CI pipelines are high. The SmartShield core (CFG building, rule visitors, feature extraction, inference) averages 67.77 ms per contract, about 14.7 contracts per second, with a P99 of 120.7 ms. Including the \texttt{solc} subprocess, the end-to-end average is 1334.5 ms (Table~\ref{tab:latency}). Mythril averages 20.20 s and can exceed 60 s on complicated vaults. The speedup is hence about 300x for the analysis engine and about 15x end-to-end. The second figure is the fairer one for developer workflows, and either is sufficient for hooks and language-server usage.
+
+\begin{table}[t]
+\caption{Latency Breakdown (ms)}
+\label{tab:latency}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Phase} & \textbf{Mean} & \textbf{P50} & \textbf{P95} & \textbf{P99} \\
+\hline
+\texttt{solc} compilation & 1266.7 & 1245.0 & 1480.0 & 1620.0 \\
+AST JSON serialization & 18.42 & 16.80 & 25.10 & 29.80 \\
+CFG \& dominance trees & 28.65 & 26.40 & 42.30 & 51.20 \\
+Rule visitors & 12.30 & 11.10 & 18.90 & 24.30 \\
+Features \& inference & 8.40 & 7.80 & 12.60 & 15.40 \\
+\hline
+\textbf{Core engine total} & \textbf{67.77} & \textbf{62.10} & \textbf{98.90} & \textbf{120.70} \\
+\textbf{End-to-end} & \textbf{1334.5} & \textbf{1307.1} & \textbf{1578.9} & \textbf{1740.7} \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig_latency.png}
+\caption{Latency comparison on a logarithmic scale.}
+\label{fig:latency}
+\end{figure}
+
+\subsection{Calibration}
+In terms of classification quality, SmartShield records a Macro AUC-ROC of 0.9889 and a Macro AUC-PR of 0.9544, with AUC-ROC = 1.0000 on TXO-001, REN-001, UEC-001, and TMP-001. The low Brier scores---0.0015 for TXO, 0.0084 for REN, 0.0322 for ACC, 0.0202 for UEC, and 0.0229 for TMP---indicate that the probabilities are reliable as risk scores.
+
+%==================================================================
+\section{Ablation Study (RQ2)}
+We evaluated four configurations on the same corpus (Fig.~\ref{fig:ablation}):
+\begin{itemize}
+\item \textbf{A, visitors only:} precision 92.31\%, recall 80.00\%, Macro F1 = 0.8571. It misses reentrancy variants where state is passed around via internal libraries.
+\item \textbf{B, ML classifier only:} recall is 86.67\%, while precision drops to 78.79\% (FPR 2.59\%, Macro F1 = 0.8254). It falsely flags benign transfers that have no mutex.
+\item \textbf{C, hybrid without CFG features:} removing features 21--40 leaves only lexical features. False alarm rates rise significantly, including 23 false reentrancy flags, with precision 60.47\%, FPR 6.30\%, and Macro F1 = 0.7303.
+\item \textbf{D, full SmartShield:} precision 96.67\%, recall 92.67\%, Macro F1 = 0.9444, FPR 0.0037.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig_ablation.png}
+\caption{Ablation results. Removing CFG topological features collapses precision.}
+\label{fig:ablation}
+\end{figure}
+
+Feature importance by SHAP (Fig.~\ref{fig:shap}) shows 38.4\% weight for CFG dominance features, 27.1\% for taint-flow paths, and 34.5\% for lexical counters. The dominance features are crucial when \texttt{post\_call\_write\_matches\_read} is present; otherwise the model cannot differentiate a contract that updates event counters after an external call from one that updates user balances, as the 23 false positives in Variant C illustrate. Real contracts often update lock or event log counters after external calls, and a counter that ignores paths treats any statement below the external call as a state write. The CFG checker confirms whether the statement writes to persistent storage or just to memory or an event buffer, restoring precision without hard-coding whitelists.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{fig_shap.png}
+\caption{SHAP attribution across the 40-dimensional feature set.}
+\label{fig:shap}
+\end{figure}
+
+%==================================================================
+\section{Automated Remediation}
+A detector alone leaves the fix to the developer, so SmartShield rewrites the AST in five steps: (1) identify the offending node, source code range, and its basic block; (2) choose a rewrite template for the SWC class; (3) apply the class-specific rewrite; (4) recompile with \texttt{solc} 0.8.20; and (5) rescan. The class-specific rewrites are:
+\begin{itemize}
+\item \textbf{REN-001:} hoist state variable updates ahead of external calls, add OpenZeppelin's \texttt{ReentrancyGuard}, and annotate the function with a \texttt{nonReentrant} modifier.
+\item \textbf{ACC-001:} create an \texttt{onlyOwner} modifier backed by a private \texttt{\_owner} variable.
+\item \textbf{TXO-001:} rewrite \texttt{tx.origin} to \texttt{msg.sender}.
+\item \textbf{UEC-001:} wrap the external call result with \texttt{require(success, "Call failed")}.
+\item \textbf{TMP-001:} replace strict timestamp equality with interval bounds or \texttt{block.number}.
+\end{itemize}
+
+Fig.~\ref{fig:patch} depicts a simplified scenario of the reentrancy rewrite. A three-step harness accepts a patch if and only if it satisfies each of: (i) a lexical diff checking that unmodified functions and comments remain bit-for-bit identical; (ii) compilation with warnings treated as errors; and (iii) a rescan with all five detectors, requiring that the target's score be reduced to zero and all previously passing checks remain passing. On all 30 vulnerable contracts, the harness accepted patches on the first pass, with 100\% of vulnerabilities removed and no syntactic, functional, or ABI regressions. These checks verify that the patch compiles and passes SmartShield's own detectors, though they do not prove full behavioral equivalence.
+
+\begin{figure}[t]
+\centering
+\scriptsize
+\begin{minipage}{0.97\columnwidth}
+\textbf{Before (REN-001):}
+\begin{verbatim}
+function withdraw(uint amt) public {
+  require(bal[msg.sender] >= amt);
+  (bool ok,) = msg.sender.call{value: amt}("");
+  bal[msg.sender] -= amt;   // write after call
+}
+\end{verbatim}
+\textbf{After (rewritten by SmartShield):}
+\begin{verbatim}
+function withdraw(uint amt) public nonReentrant {
+  require(bal[msg.sender] >= amt);
+  bal[msg.sender] -= amt;   // effect first
+  (bool ok,) = msg.sender.call{value: amt}("");
+  require(ok, "Call failed");
+}
+\end{verbatim}
+\end{minipage}
+\caption{Illustrative reentrancy patch (simplified example).}
+\label{fig:patch}
+\end{figure}
+
+%==================================================================
+\section{Threats to Validity}
+\textbf{Internal.} Labels were checked by multiple independent annotators against SWC criteria. We limited tree depth to $d_{\max}=6$, used 5-fold cross-validation over fixed splits, and extracted features deterministically to prevent leakage. Since the corpus is small---only 30 positives in total and 6 for each class---even a single misclassification shifts metrics substantially, so no confidence intervals are given. Because contracts are paired (vulnerable and secure), splits kept pairs together to preclude leakage.
+\textbf{External.} Only Solidity 0.8.20 contracts are evaluated. Contracts prior to 0.8.0 are normalized with SafeMath emulation, and inline assembly is conservatively marked as tainted. The analysis is intraprocedural, so reentrancies spanning functions or contracts fall outside what CFG invariants can assert.
+\textbf{Construct.} We report precision, recall, Macro F1, specificity, FPR, and Brier loss rather than accuracy alone, since negatives outweigh positives 9 to 1.
+\textbf{Benchmark bias.} Baselines were run in their official containers with default settings and no parameter tuning against our benchmark. Samples were mined from public repositories and mainnet DeFi deployments.
+
+%==================================================================
+\section{Related Work}
+\textbf{Static analyzers.} Slither \cite{r5} compiles Solidity into data-flow-oriented SlithIR in under a second, but heuristic rules break on modifier aliasing; SmartCheck \cite{r6} matches XPath expressions over an XML dump without control-flow sensitivity; Securify \cite{r17} encodes EVM semantics as Datalog rules and is theoretically sound, yet suffers from decompilation inaccuracies and requires about 12.5 s per contract.
+
+\textbf{Symbolic execution, fuzzing, and formal verification.} Tools like Mythril \cite{r7}, Manticore \cite{r8}, and Oyente \cite{r9} implement SMT-based symbolic execution and hit path explosion on loops and dynamic storage slots. Fuzzers like Echidna \cite{r24} and ContractFuzzer \cite{r23} rely on human-provided invariants, while formal provers such as VerX \cite{r20} and Certora \cite{r21} require expert-written specifications.
+
+\textbf{Learning-based and LLM approaches.} ContractWard \cite{r10} uses bytecode n-gram features, while TMP \cite{r11} and Line-GNN \cite{r18} employ graph neural networks on contract graphs; these three explain their decisions poorly and generalize unevenly. The LLM auditors GPTScan \cite{r19} and LLM-Smart \cite{r22} are non-deterministic and average over 8 s per contract. Only SmartShield couples AST/CFG analysis, lattice-based invariants, and verified closed-loop remediation (Table~\ref{tab:taxonomy}).
+
+\begin{table}[t]
+\caption{Comparative Taxonomy of Security Tools}
+\label{tab:taxonomy}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{Tool} & \textbf{Paradigm} & \textbf{Invariants} & \textbf{Auto-fix} \\
+\hline
+Slither & Static AST/SlithIR & Heuristic rules & Partial \\
+Securify2 & Datalog checking & Datalog patterns & None \\
+Mythril & Symbolic SMT & Path constraints & None \\
+Line-GNN & Graph neural net & Statistical & None \\
+GPTScan & LLM audit & Prompt heuristics & Text only \\
+\textbf{SmartShield} & \textbf{Hybrid} & \textbf{Lattice fixpoints} & \textbf{Verified} \\
+\hline
+\end{tabular}
+\end{table}
+
+
+%==================================================================
+\section{Conclusion and Future Work}
+SmartShield couples a fast, deterministic AST/CFG engine with gradient-boosted models over structural features. On a 60-contract test set it yields a Macro F1 of 0.9444 and an FPR of 0.0037. While the analysis core runs roughly 300 times faster than Mythril (about 15 times if compilation is taken into account), its rewriting component successfully eliminated all 30 seeded bugs without a single regression. Its main constraints are the small dataset and the intraprocedural scope. Future work covers interprocedural taint tracking across cross-chain bridge calls, bytecode-level analysis for closed-source contracts, and evaluation on larger, independently labeled datasets.
+
+\textbf{Availability.} The data, models, and evaluation suite for reproducing the reported metrics are released under the MIT license.
+
+%==================================================================
+\begin{thebibliography}{00}
+\bibitem{r1} D. Siegel, ``Understanding The DAO Hack for Journalists,'' Coindesk, Jun. 2016.
+\bibitem{r2} N. Atzei, M. Bartoletti, and T. Cimoli, ``A survey of attacks on Ethereum smart contracts (SoK),'' in \emph{Proc. Int. Conf. Princ. Secur. Trust (POST)}, 2017, pp. 164--186.
+\bibitem{r4} Chainalysis, ``The 2024 Crypto Crime Report,'' Feb. 2024.
+\bibitem{r5} J. Feist, G. Grieco, and A. Groce, ``Slither: A static analysis framework for smart contracts,'' in \emph{Proc. WETSEB}, 2019, pp. 8--15.
+\bibitem{r6} S. Tikhomirov \emph{et al.}, ``SmartCheck: Static analysis of Ethereum smart contracts,'' in \emph{Proc. WETSEB}, 2018, pp. 9--16.
+\bibitem{r7} B. Mueller, ``Smashing Ethereum smart contracts for fun and real profit (Mythril),'' in \emph{HITBSecConf}, Amsterdam, 2018.
+\bibitem{r8} M. Mossberg \emph{et al.}, ``Manticore: A practical framework for symbolic execution of smart contracts,'' in \emph{Proc. ASE}, 2019, pp. 1186--1189.
+\bibitem{r9} L. Luu, D.-H. Chu, H. Olickel, P. Saxena, and A. Hobor, ``Making smart contracts smarter,'' in \emph{Proc. ACM CCS}, 2016, pp. 254--269.
+\bibitem{r10} W. Wang, J. Song, G. Xu, Y. Li, H. Wang, and C. Su, ``ContractWard: Automated vulnerability detection models for smart contracts,'' \emph{IEEE Trans. Dependable Secure Comput.}, vol. 18, no. 6, pp. 2627--2641, 2020.
+\bibitem{r11} H. Liao, Z. Zheng, X. Chen, and Y. Ji, ``TMP: Temporal message passing for smart contract vulnerability detection,'' in \emph{Proc. IEEE S\&P}, 2023, pp. 1205--1221.
+\bibitem{r12} Smart Contract Weakness Classification (SWC) Registry, 2023. [Online]. Available: https://swcregistry.io/
+\bibitem{r15} T. Lengauer and R. E. Tarjan, ``A fast algorithm for finding dominators in a flowgraph,'' \emph{ACM Trans. Program. Lang. Syst.}, vol. 1, no. 1, pp. 121--141, 1979.
+\bibitem{r16} A. Tarski, ``A lattice-theoretical fixpoint theorem and its applications,'' \emph{Pac. J. Math.}, vol. 5, no. 2, pp. 285--309, 1955.
+\bibitem{r17} P. Tsankov \emph{et al.}, ``Securify: Practical security analysis of smart contracts,'' in \emph{Proc. ACM CCS}, 2018, pp. 67--82.
+\bibitem{r18} Z. Liu \emph{et al.}, ``Combining graph neural networks with expert knowledge for vulnerability detection,'' \emph{IEEE Trans. Knowl. Data Eng.}, vol. 35, no. 2, pp. 1296--1310, 2023.
+\bibitem{r19} Y. Sun \emph{et al.}, ``GPTScan: Detecting logic vulnerabilities in smart contracts by combining GPT with program analysis,'' in \emph{Proc. ICSE}, 2024.
+\bibitem{r20} A. Permenev \emph{et al.}, ``VerX: Safety verification of smart contracts,'' in \emph{Proc. IEEE S\&P}, 2020, pp. 1661--1677.
+\bibitem{r21} Certora, ``The Certora Prover: Formal verification for smart contracts,'' Technical whitepaper, 2022.
+\bibitem{r22} C. Zhang, P. Qian, X. Wang, and Y. Liu, ``LLM-Smart: Evaluating large language models for smart contract auditing,'' in \emph{Proc. ISSTA}, 2024, pp. 412--424.
+\bibitem{r23} P. Jiang, F. Bugiel, and M. Backes, ``ContractFuzzer: Fuzzing smart contracts for vulnerability detection,'' in \emph{Proc. ASE}, 2018, pp. 259--269.
+\bibitem{r24} G. Grieco, W. Song, A. Cygan, J. Feist, and A. Groce, ``Echidna: Effective, usable, and fast fuzzing for smart contracts,'' in \emph{Proc. ISSTA}, 2020, pp. 557--560.
+\end{thebibliography}
+
+\end{document}

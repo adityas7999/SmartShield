@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\caption{Detailed Runtime Breakdown and Size-Strata Scaling (ms, 5 Repeated Trials per Contract)}
+\label{tab:latency_scaling}
+\centering
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrr}
+\toprule
+\textbf{Cohort} & \textbf{Phase / Subset} & \textbf{Runs} & \textbf{Mean} & \textbf{Median} & \textbf{StdDev} & \textbf{P90} & \textbf{P95} & \textbf{P99} & \textbf{Max} \\
+\midrule
+Internal \texttt{0.8.20} & \texttt{solc-js} compilation & 140 & 1092.19 & 1063.38 & 103.70 & 1225.59 & 1280.54 & 1458.64 & 1564.59 \\
+(28 contracts) & C++20 core analysis & 140 & 59.70 & 54.65 & 20.00 & 79.52 & 92.24 & 137.72 & 206.85 \\
+ & End-to-end total & 140 & 1151.89 & 1124.14 & 110.79 & 1292.51 & 1367.74 & 1547.37 & 1631.98 \\
+ & Small ($\le 29.5$ LOC) core & 70 & 55.88 & --- & --- & --- & --- & --- & --- \\
+ & Large ($> 29.5$ LOC) core & 70 & 63.02 & --- & --- & --- & --- & --- & --- \\
+\midrule
+Curated Native & Native \texttt{solc.exe} & 115 & 66.09 & 56.03 & 32.66 & 91.59 & 148.52 & 191.82 & 198.70 \\
+(23 contracts) & C++20 core analysis & 115 & 59.06 & 52.22 & 21.96 & 86.60 & 97.32 & 154.20 & 163.94 \\
+ & End-to-end total & 115 & 125.15 & 109.28 & 50.33 & 181.31 & 227.64 & 319.45 & 352.08 \\
+ & Small ($\le 34$ LOC) core / E2E & 70 & 51.29 / 107.09 & --- & --- & --- & --- & --- & --- \\
+ & Large ($> 34$ LOC) core / E2E & 45 & 71.14 / 153.25 & --- & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}% 
+}
+\end{table*}

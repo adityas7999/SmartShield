@@ -41,6 +41,17 @@ class RuleResult(Strict):
     status: Literal['completed', 'unsupported', 'failed']
     reasons: list[str]
 
+class FunctionResult(Strict):
+    contract: str
+    declaringContract: str | None = None
+    function: str
+    visibility: str
+    status: Literal['completed', 'partial', 'unsupported']
+    completedRules: list[Rule]
+    unsupportedRules: list[Rule]
+    reasons: list[str]
+    findingCount: int = Field(ge=0)
+
 class Source(Strict):
     fileName: str
     byteLength: int = Field(ge=0)
@@ -59,6 +70,7 @@ class Report(Strict):
     compilerVersion: str | None = None
     compilerErrors: list[str]
     ruleResults: list[RuleResult]
+    functionResults: list[FunctionResult] = Field(default_factory=list)
     findings: list[Finding]
     summary: Summary
     analysisLimitations: list[str]
@@ -79,6 +91,7 @@ class Report(Strict):
             assert any(r.status == 'unsupported' for r in self.ruleResults), 'partial requires unsupported coverage'
         for f in self.findings:
             for span in [f.primarySpan, *(e.span for e in f.evidence if e.span)]:
-                assert span.file == self.source.fileName, 'wrong source identity'
-                assert not span.available or span.offset + span.length <= self.source.byteLength, 'invalid source span'
+                if span.available:
+                    assert span.file == self.source.fileName, 'wrong source identity'
+                    assert span.offset + span.length <= self.source.byteLength, 'invalid source span'
         return self

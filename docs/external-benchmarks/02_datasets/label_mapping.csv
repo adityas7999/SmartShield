@@ -1,0 +1,18 @@
+dataset,dataset_category,smartshield_rule,support_level,notes
+smartbugs-curated,reentrancy,REN-001,Directly supported,SWC-107; single-function CEI supported; cross-function/inherited/looped contracts blocked
+smartbugs-curated,time_manipulation,TMP-001,Partially supported,"SWC-116/120; strict ==/!= and % supported; inequality (<,>,<=,>=) not flagged by TMP-001"
+smartbugs-curated,unchecked_low_level_calls,UEC-001,Partially supported,SWC-104; .call/.delegatecall/.staticcall supported; .send() excluded from low(c) in analyzer.cpp:71
+smartbugs-curated,access_control,ACC-001 / TXO-001,Partially supported,"SWC-105/106/115; ACC-001 only flags unprotected writes to authority vars (owner/admin), not arbitrary unprotected withdraw/selfdestruct; TXO-001 flags tx.origin"
+smartbugs-curated,arithmetic,None,Unsupported,SWC-101 integer overflow/underflow not implemented
+smartbugs-curated,bad_randomness,TMP-001 (partial),Partially supported,Only block.timestamp % N is flagged; blockhash/block.number not covered
+smartbugs-curated,denial_of_service,None,Unsupported,SWC-113/128 DoS not implemented
+smartbugs-curated,front_running,None,Unsupported,SWC-114 TOD not implemented
+smartbugs-curated,short_addresses,None,Unsupported,SWC-129 not implemented
+smartbugs-curated,other,None,Not comparable,Miscellaneous category
+solidifi,Re-entrancy,REN-001,Directly supported,Injected reentrancy bugs; note SolidiFI contracts often use pragma ^0.5.x and loops/inheritance
+solidifi,tx.origin,TXO-001,Directly supported,Injected tx.origin authorization bugs
+solidifi,Timestamp-Dependency,TMP-001,Partially supported,Strict ==/!= and % supported; inequality-based timestamp checks unsupported
+solidifi,Unchecked-Send,UEC-001,Unsupported (implementation gap),analyzer.cpp:71 low(c) checks low_level/delegatecall/staticcall and excludes CallKind::send!
+solidifi,Unhandled-Exceptions,UEC-001,Directly supported,Unchecked .call/.delegatecall return values
+solidifi,Overflow-Underflow,None,Unsupported,Arithmetic overflow/underflow not implemented
+solidifi,TOD,None,Unsupported,Transaction-Ordering Dependence not implemented

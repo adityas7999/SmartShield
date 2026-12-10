@@ -124,8 +124,8 @@ def _extract_ren_features(contract_ast: dict[str, Any], functions: list[dict[str
             state_vars.add(node.get("name", ""))
 
     for func in functions:
-        body = func.get("body", {})
-        statements = body.get("statements", [])
+        body = func.get("body") or {}
+        statements = body.get("statements") or []
 
         seen_external_call = False
         read_state_vars = set()
@@ -282,8 +282,8 @@ def _extract_uec_features(contract_ast: dict[str, Any], functions: list[dict[str
     unsupported_feature = 0
 
     for func in functions:
-        body = func.get("body", {})
-        statements = body.get("statements", [])
+        body = func.get("body") or {}
+        statements = body.get("statements") or []
 
         func_calls = 0
         func_checked = 0

@@ -1,0 +1,9 @@
+dataset,config,total,compile_ok,analysis_ok,full_completed,partial,compile_failed,analyzer_failed
+smartbugs_curated,pinned_0820,143,0,0,0,0,143,0
+smartbugs_curated,version_aware,143,141,127,36,91,2,14
+smartbugs_curated,slither,143,138,138,138,0,0,0
+solidifi,pinned_0820,350,0,0,0,0,350,0
+solidifi,version_aware,350,310,310,6,304,40,0
+solidifi,slither,350,308,308,308,0,0,0
+smartbugs_wild,pinned_0820,300,0,0,0,0,300,0
+smartbugs_wild,version_aware,300,262,237,3,234,38,25

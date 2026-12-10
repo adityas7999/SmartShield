@@ -28,7 +28,7 @@ contract SimpleVault {
 const emptyFilters = { severity: "", ruleId: "", contract: "", function: "" };
 
 const PIPELINE_STAGES = [
-  { id: "ast", name: "Solidity Parsing", detail: "AST Generation (solc 0.8.20)" },
+  { id: "ast", name: "Solidity Parsing", detail: "Multi-version solc AST" },
   { id: "ir", name: "IR Normalization", detail: "SmartShield IR Builder" },
   { id: "cfg", name: "Control Flow Graph", detail: "Intraprocedural Path Reachability" },
   { id: "rules", name: "Deterministic Rules", detail: "Static Pattern & Guard Checks" },
@@ -219,7 +219,7 @@ function Details({ finding, locate, mlData, source, fileName, onApplyFix }) {
               <div className="remediation-status-bar">
                 <span className={`remediation-status-pill ${remediation.status === "verified" ? "verified" : "unverified"}`}>
                   {remediation.status === "verified"
-                    ? "✓ solc 0.8.20 Re-compiled & Verified (Target Eliminated)"
+                    ? "✓ Re-compiled & Verified (Target Eliminated)"
                     : "⚠ " + (remediation.error || "Unverified Candidate Fix")}
                 </span>
                 {remediation.status === "verified" && (
@@ -556,7 +556,7 @@ export default function App() {
               {mode === "loading" ? "Running pipeline…" : "Analyze contract"}
             </button>
             <span className="pipeline-hint">
-              Pinned solc 0.8.20 → SmartShield IR & CFG → Five Rules + ML Classifier
+              Version-aware solc → SmartShield IR & CFG → Five Rules + ML Classifier
             </span>
           </div>
         </section>

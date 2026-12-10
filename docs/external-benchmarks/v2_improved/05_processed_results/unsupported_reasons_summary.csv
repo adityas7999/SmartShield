@@ -1,0 +1,36 @@
+dataset,analyzed_contracts,contracts_affected,pct,reason
+smartbugs_curated,140,46,32.86,Internal/library/dynamic callee effects and restrictions are unresolved
+smartbugs_curated,140,38,27.14,Unsupported statement/control flow
+smartbugs_curated,140,19,13.57,Unsupported expression or composite predicate
+smartbugs_curated,140,13,9.29,Increment/decrement data flow is outside the bounded model
+smartbugs_curated,140,12,8.57,Multiple internal calls in one statement have unresolved order
+smartbugs_curated,140,3,2.14,Storage alias is unresolved
+smartbugs_curated,140,2,1.43,Modifier cannot be expanded by the supported guard-prefix model
+smartbugs_curated,140,1,0.71,Recursive internal call cycle is unresolved
+smartbugs_curated,140,1,0.71,An eligibility check uses a local snapshot from before a storage update
+solidifi,294,149,50.68,Internal/library/dynamic callee effects and restrictions are unresolved
+solidifi,294,126,42.86,Multiple internal calls in one statement have unresolved order
+solidifi,294,114,38.78,Unsupported expression or composite predicate
+solidifi,294,98,33.33,Unsupported statement/control flow
+solidifi,294,35,11.9,An eligibility check uses a local snapshot from before a storage update
+solidifi,294,14,4.76,Storage alias is unresolved
+solidifi,294,14,4.76,Modifier cannot be expanded by the supported guard-prefix model
+solidifi,294,14,4.76,Increment/decrement data flow is outside the bounded model
+solidifi,294,7,2.38,Multi-return internal call is outside bounded model
+solidifi,294,7,2.38,Internal call depth bound (3) exceeded
+smartbugs_wild,261,101,38.7,Unsupported statement/control flow
+smartbugs_wild,261,86,32.95,Internal/library/dynamic callee effects and restrictions are unresolved
+smartbugs_wild,261,73,27.97,Unsupported expression or composite predicate
+smartbugs_wild,261,66,25.29,Multiple internal calls in one statement have unresolved order
+smartbugs_wild,261,32,12.26,Internal call depth bound (3) exceeded
+smartbugs_wild,261,30,11.49,An eligibility check uses a local snapshot from before a storage update
+smartbugs_wild,261,27,10.34,Increment/decrement data flow is outside the bounded model
+smartbugs_wild,261,13,4.98,Storage alias is unresolved
+smartbugs_wild,261,13,4.98,Modifier cannot be expanded by the supported guard-prefix model
+smartbugs_wild,261,4,1.53,A state-dependent restriction controls authority replacement but its authorization semantics are unresolved
+smartbugs_wild,261,2,0.77,Multi-return internal call is outside bounded model
+smartbugs_wild,261,2,0.77,CFG traversal bound (4096 node visits) exceeded
+smartbugs_wild,261,1,0.38,Internal callee has no executable body
+smartbugs_wild,261,1,0.38,Call result returned to caller; caller handling is unresolved
+smartbugs_wild,261,1,0.38,Origin value copied through local/state data flow; authorization use is unresolved
+smartbugs_wild,261,1,0.38,External interaction and storage write share unresolved statement order

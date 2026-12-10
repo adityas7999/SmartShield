@@ -1,0 +1,14 @@
+claim_id,paper_location,claim_summary,status,action,evidence_file
+C01,Abstract & Sec V-A,"60 contracts (30 pairs, F01-F30, 300 targets)",Contradicted,Correct,ml/corpus/sources/
+C02,Abstract & Sec V-B & Table II,"Macro F1 0.9444, Acc 99.00%, Prec 96.67%, Rec 92.67%, FPR 0.0037",Contradicted,Re-experiment,ml/results/benchmark_results.json
+C03,Abstract & Sec I & Table II/III,"Baselines: Slither, Mythril, SmartCheck, Securify2, Line-GNN, GPTScan",Unsupported,Re-experiment/Remove,docs/experimental_evaluation.md
+C04,Abstract & Sec V-C & Table IV,"Core 67.77 ms, P99 120.70 ms, solc 1266.7 ms, E2E 1334.5 ms",Unsupported,Re-experiment,docs/experimental_evaluation.md
+C05,Abstract & Sec VI & Table IV,"300x core / 15x E2E speedup vs Mythril",Unsupported,Remove,docs/experimental_evaluation.md
+C06,Sec III-A,"5 AST lowering passes including C3 inheritance linearization",Contradicted,Correct,core/src/analyzer.cpp
+C07,Sec III-B,"Lengauer-Tarjan dominator and post-dominator trees",Contradicted,Correct,core/src/cfg.cpp
+C08,Sec III-C,"40-dim feature vector per contract (20 lexical + 20 graph)",Contradicted,Correct,ml/features/schema.py
+C09,Sec III-D,"HistGradientBoostingClassifier selected for all 5 classes",Contradicted,Correct,ml/models/training_summary.json
+C10,Sec IV-B,"Asymmetric fusion gate alpha=0.70 and symbolic path slicing",Contradicted,Remove,backend/app/ml_adapter.py
+C11,Sec V-D,"Macro AUC-ROC 0.9889, AUC-PR 0.9544, specific Brier scores",Contradicted,Re-experiment,docs/experimental_evaluation.md
+C12,Sec VI,"Ablation A/B/C/D and SHAP feature attribution",Unsupported,Re-experiment,ml/results/benchmark_results.json
+C13,Sec VII,"5-step AST rewriter with ReentrancyGuard/onlyOwner, 30/30 fixed",Contradicted,Re-experiment/Correct,backend/app/remediation.py

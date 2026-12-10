@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <functional>
 #include <queue>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace smartshield {
@@ -71,6 +72,8 @@ class Builder {
     node.statement = statement.id;
     node.predicate = statement.predicate;
     node.location = statement.location;
+    node.is_guard = statement.kind == StatementKind::require_guard ||
+                    statement.kind == StatementKind::assert_guard;
     for (const auto& call : statement.calls) node.calls.push_back(call.id);
     for (const auto& access : statement.state_accesses)
       node.state_accesses.push_back(access.id);
@@ -96,25 +99,81 @@ class Builder {
     return id;
   }
 
+  GraphNodeId add_sub_branch(const Statement& owner, const Expression& pred,
+                             bool is_guard, bool attach_effects) {
+    CfgNode node;
+    node.id = graph_id();
+    node.kind = CfgNodeKind::branch;
+    node.contract = function_.contract;
+    node.function = function_.id;
+    node.statement = attach_effects ? owner.id : no_id;
+    node.predicate = pred.id;
+    node.location = pred.location;
+    node.is_guard = is_guard;
+    if (attach_effects) {
+      for (const auto& call : owner.calls) node.calls.push_back(call.id);
+      for (const auto& access : owner.state_accesses)
+        node.state_accesses.push_back(access.id);
+    }
+    node.complete = true;
+    graph_.nodes.push_back(std::move(node));
+    const auto id = graph_.nodes.back().id;
+    graph_.statement_nodes[owner.id].push_back(id);
+    if (attach_effects) {
+      for (const auto& call : owner.calls)
+        graph_.call_nodes[call.id].push_back(id);
+      for (const auto& access : owner.state_accesses)
+        graph_.state_access_nodes[access.id].push_back(id);
+    }
+    return id;
+  }
+
   GraphNodeId graph_id() { return (function_.id << 32) | next_node_++; }
 
-  bool literal(const Statement& statement, bool& value) const {
-    const auto find = [&](const auto& self,
-                          const Expression& expression) -> const Expression* {
-      if (expression.id == statement.predicate) return &expression;
-      for (const auto& child : expression.children)
-        if (const auto* found = self(self, child)) return found;
-      return nullptr;
-    };
-    for (const auto& expression : statement.expressions) {
-      if (const auto* predicate = find(find, expression);
-          predicate && predicate->kind == ExpressionKind::literal &&
-          (predicate->name == "true" || predicate->name == "false")) {
-        value = predicate->name == "true";
-        return true;
-      }
+  const Expression* find_expr(const Expression& expr, IrId target) const {
+    if (expr.id == target) return &expr;
+    for (const auto& child : expr.children)
+      if (const auto* f = find_expr(child, target)) return f;
+    return nullptr;
+  }
+
+  const Expression* predicate_expr(const Statement& statement) const {
+    if (statement.predicate == no_id) return nullptr;
+    for (const auto& e : statement.expressions)
+      if (const auto* f = find_expr(e, statement.predicate)) return f;
+    return nullptr;
+  }
+
+  static const Expression* unwrap_parens(const Expression* e) {
+    while (e && e->kind == ExpressionKind::tuple && e->children.size() == 1)
+      e = &e->children[0];
+    return e;
+  }
+
+  static bool contains_short_circuit(const Expression* e) {
+    e = unwrap_parens(e);
+    if (!e) return false;
+    if (e->kind == ExpressionKind::binary &&
+        (e->op == "&&" || e->op == "||"))
+      return true;
+    if (e->kind == ExpressionKind::unary && e->op == "!" &&
+        !e->children.empty())
+      return contains_short_circuit(&e->children[0]);
+    return false;
+  }
+
+  static bool literal_expr(const Expression* predicate, bool& value) {
+    predicate = unwrap_parens(predicate);
+    if (predicate && predicate->kind == ExpressionKind::literal &&
+        (predicate->name == "true" || predicate->name == "false")) {
+      value = predicate->name == "true";
+      return true;
     }
     return false;
+  }
+
+  bool literal(const Statement& statement, bool& value) const {
+    return literal_expr(predicate_expr(statement), value);
   }
 
   void add_edge(GraphNodeId from, GraphNodeId to, CfgEdgeKind kind,
@@ -122,6 +181,42 @@ class Builder {
     if (!from || !to) return;
     graph_.edges.push_back(
         {next_edge_++, from, to, kind, known, std::move(uncertainty)});
+  }
+
+  GraphNodeId lower_condition(const Statement& owner, const Expression* expr,
+                              GraphNodeId true_target, GraphNodeId false_target,
+                              bool is_guard, bool& used_root_effects) {
+    expr = unwrap_parens(expr);
+    if (!expr) return true_target;
+    if (expr->kind == ExpressionKind::unary && expr->op == "!" &&
+        expr->children.size() == 1 && contains_short_circuit(&expr->children[0])) {
+      return lower_condition(owner, &expr->children[0], false_target,
+                             true_target, is_guard, used_root_effects);
+    }
+    if (expr->kind == ExpressionKind::binary && expr->children.size() == 2 &&
+        (expr->op == "&&" || expr->op == "||")) {
+      if (expr->op == "&&") {
+        const auto rhs_entry =
+            lower_condition(owner, &expr->children[1], true_target,
+                            false_target, is_guard, used_root_effects);
+        return lower_condition(owner, &expr->children[0], rhs_entry,
+                               false_target, is_guard, used_root_effects);
+      } else {
+        const auto rhs_entry =
+            lower_condition(owner, &expr->children[1], true_target,
+                            false_target, is_guard, used_root_effects);
+        return lower_condition(owner, &expr->children[0], true_target,
+                               rhs_entry, is_guard, used_root_effects);
+      }
+    }
+    const bool attach = !used_root_effects;
+    used_root_effects = true;
+    const auto nid = add_sub_branch(owner, *expr, is_guard, attach);
+    bool value = false;
+    const bool known = literal_expr(expr, value);
+    if (!known || value) add_edge(nid, true_target, CfgEdgeKind::true_branch);
+    if (!known || !value) add_edge(nid, false_target, CfgEdgeKind::false_branch);
+    return nid;
   }
 
   Flow build_sequence(const std::vector<Statement>& statements,
@@ -134,6 +229,59 @@ class Builder {
 
   Flow build_statement(const Statement& statement, GraphNodeId continuation,
                        bool continuation_possible = true) {
+    if (statement.kind == StatementKind::branch) {
+      const auto then_flow = build_sequence(statement.then_body, continuation);
+      const auto else_flow =
+          statement.else_body.empty()
+              ? Flow{continuation, true}
+              : build_sequence(statement.else_body, continuation);
+      const auto* pred = predicate_expr(statement);
+      if (pred && contains_short_circuit(pred) && statement.calls.empty() &&
+          std::none_of(statement.state_accesses.begin(),
+                       statement.state_accesses.end(),
+                       [](const auto& a) { return a.action == AccessKind::write; })) {
+        bool used_root = false;
+        const auto entry_id =
+            lower_condition(statement, pred, then_flow.entry, else_flow.entry,
+                            false, used_root);
+        return {entry_id,
+                (then_flow.normal || else_flow.normal) && continuation_possible};
+      }
+      const auto id = add_statement(statement);
+      bool value = false;
+      const bool known = literal(statement, value);
+      if (!known || value)
+        add_edge(id, then_flow.entry, CfgEdgeKind::true_branch);
+      if (!known || !value)
+        add_edge(id, else_flow.entry, CfgEdgeKind::false_branch);
+      return {id,
+              (then_flow.normal || else_flow.normal) && continuation_possible};
+    }
+    if (statement.kind == StatementKind::require_guard ||
+        statement.kind == StatementKind::assert_guard) {
+      const auto* pred = predicate_expr(statement);
+      // Lower pure short-circuit predicates cleanly; only allow require/assert
+      // call itself, no additional embedded side-effect calls/writes.
+      const bool extra_effects =
+          statement.calls.size() > 1 ||
+          std::any_of(statement.state_accesses.begin(),
+                      statement.state_accesses.end(),
+                      [](const auto& a) { return a.action == AccessKind::write; });
+      if (pred && contains_short_circuit(pred) && !extra_effects) {
+        bool used_root = false;
+        const auto entry_id =
+            lower_condition(statement, pred, continuation,
+                            graph_.exceptional_exit, true, used_root);
+        return {entry_id, continuation_possible};
+      }
+      const auto id = add_statement(statement);
+      bool value = false;
+      const bool known = literal(statement, value);
+      if (!known || value) add_edge(id, continuation, CfgEdgeKind::true_branch);
+      if (!known || !value)
+        add_edge(id, graph_.exceptional_exit, CfgEdgeKind::false_branch);
+      return {id, continuation_possible && (!known || value)};
+    }
     const auto id = add_statement(statement);
     if (statement.kind == StatementKind::unsupported) return {id, false};
     if (statement.kind == StatementKind::return_statement) {
@@ -148,30 +296,6 @@ class Builder {
       const auto body = build_sequence(statement.statements, continuation);
       add_edge(id, body.entry, CfgEdgeKind::normal);
       return {id, body.normal && continuation_possible};
-    }
-    if (statement.kind == StatementKind::branch) {
-      const auto then_flow = build_sequence(statement.then_body, continuation);
-      const auto else_flow =
-          statement.else_body.empty()
-              ? Flow{continuation, true}
-              : build_sequence(statement.else_body, continuation);
-      bool value = false;
-      const bool known = literal(statement, value);
-      if (!known || value)
-        add_edge(id, then_flow.entry, CfgEdgeKind::true_branch);
-      if (!known || !value)
-        add_edge(id, else_flow.entry, CfgEdgeKind::false_branch);
-      return {id,
-              (then_flow.normal || else_flow.normal) && continuation_possible};
-    }
-    if (statement.kind == StatementKind::require_guard ||
-        statement.kind == StatementKind::assert_guard) {
-      bool value = false;
-      const bool known = literal(statement, value);
-      if (!known || value) add_edge(id, continuation, CfgEdgeKind::true_branch);
-      if (!known || !value)
-        add_edge(id, graph_.exceptional_exit, CfgEdgeKind::false_branch);
-      return {id, continuation_possible && (!known || value)};
     }
     add_edge(id, continuation, CfgEdgeKind::normal);
     return {id, continuation_possible};
@@ -359,16 +483,14 @@ std::vector<GraphNodeId> CfgGraph::nodes_for_state_access(IrId id) const {
   return state_access_nodes.contains(id) ? state_access_nodes.at(id)
                                          : std::vector<GraphNodeId>{};
 }
-
 CfgGraph build_cfg(const Function& function,
                    const std::vector<Limitation>& limitations) {
   return Builder(function, limitations).finish();
 }
 CfgProgram build_cfg(const Program& program) {
-  CfgProgram result;
-  for (const auto& contract : program.contracts)
-    for (const auto& function : contract.functions)
-      result.functions.push_back(build_cfg(function, program.limitations));
-  return result;
+  CfgProgram out;
+  for (const auto& c : program.contracts)
+    for (const auto& f : c.functions) out.functions.push_back(build_cfg(f));
+  return out;
 }
 }  // namespace smartshield

@@ -1,0 +1,8 @@
+\section{Reproducibility and Artifact Inventory}\label{app:reproducibility}
+All datasets, benchmark scripts, raw outputs, processed metrics, and plotting code are archived in \texttt{docs/external-benchmarks/} within the SmartShield workspace:
+\begin{itemize}
+\item \textbf{Environment:} Windows~11 AMD64, Python~3.13.5 (\texttt{.venv}), Node.js~v22.13.0, g++~13.2.0 (C++20), CMake~4.4.3, Slither~0.11.6 (\texttt{crytic-compile~0.4.2}), and isolated \texttt{solc} binaries (\texttt{0.4.25}, \texttt{0.5.17}, \texttt{0.7.6}, \texttt{0.8.20}).
+\item \textbf{Dataset Commits:} \texttt{smartbugs-curated} (\texttt{230e649123477eff\allowbreak 332742a59a1c7cc6dc286cab}), \texttt{SolidiFI-benchmark} (\texttt{72ab2fc54b3f69f8\allowbreak 6692bbbd327b42659fb73612}), and \texttt{smartbugs-wild} (\texttt{91ec17573d3e0f42\allowbreak cc7d4a6d2883b941901c26e5}, 300-contract stratified sample with random seed 42).
+\item \textbf{Verification Scripts:} \texttt{audit\_datasets.py}, \texttt{sample\_wild.py}, \texttt{run\_benchmark.py}, \texttt{run\_performance\_eval.py}, \texttt{run\_remediation\_eval.py}, \texttt{run\_ablation\_ml.py}, \texttt{analyze\_results.py}, \texttt{analyze\_failures.py}, and \texttt{verify\_paper\_numbers.py}.
+\item \textbf{Processed Data Tables:} \texttt{compiler\_compatibility.csv}, \texttt{per\_rule\_results.csv}, \texttt{confusion\_matrices.csv}, \texttt{performance\_summary.json}, \texttt{remediation\_results.csv}, \texttt{ablation\_ml\_generalization.csv}, and \texttt{unsupported\_reasons\_summary.csv}.
+\end{itemize}

@@ -117,6 +117,96 @@
       "title": "Finding",
       "type": "object"
     },
+    "FunctionResult": {
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "title": "Contract",
+          "type": "string"
+        },
+        "declaringContract": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Declaringcontract"
+        },
+        "function": {
+          "title": "Function",
+          "type": "string"
+        },
+        "visibility": {
+          "title": "Visibility",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "partial",
+            "unsupported"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "completedRules": {
+          "items": {
+            "enum": [
+              "TXO-001",
+              "REN-001",
+              "ACC-001",
+              "UEC-001",
+              "TMP-001"
+            ],
+            "type": "string"
+          },
+          "title": "Completedrules",
+          "type": "array"
+        },
+        "unsupportedRules": {
+          "items": {
+            "enum": [
+              "TXO-001",
+              "REN-001",
+              "ACC-001",
+              "UEC-001",
+              "TMP-001"
+            ],
+            "type": "string"
+          },
+          "title": "Unsupportedrules",
+          "type": "array"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "findingCount": {
+          "minimum": 0,
+          "title": "Findingcount",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "contract",
+        "function",
+        "visibility",
+        "status",
+        "completedRules",
+        "unsupportedRules",
+        "reasons",
+        "findingCount"
+      ],
+      "title": "FunctionResult",
+      "type": "object"
+    },
     "RuleResult": {
       "additionalProperties": false,
       "properties": {
@@ -339,6 +429,13 @@
         "$ref": "#/$defs/RuleResult"
       },
       "title": "Ruleresults",
+      "type": "array"
+    },
+    "functionResults": {
+      "items": {
+        "$ref": "#/$defs/FunctionResult"
+      },
+      "title": "Functionresults",
       "type": "array"
     },
     "findings": {

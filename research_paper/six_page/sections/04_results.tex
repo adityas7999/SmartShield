@@ -1,0 +1,43 @@
+\section{Experimental Results}
+\subsection{Compilation and Fail-Closed Coverage (RQ1)}
+Table~\ref{tab:coverage} and Fig.~\ref{fig:coverage} summarize execution coverage across all 793 external contracts. Under production Config~A (pinned \texttt{solc 0.8.20}), \textbf{0 of 793} contracts compiled (0.0\%) due to legacy \texttt{0.4.x}/\texttt{0.5.x} syntax and pragma constraints. Version-aware dispatch (Config~B) restored compilation to \textbf{98.6\%} on Curated (141/143), \textbf{88.6\%} on SolidiFI (310/350; 40 contracts with range pragmas such as \texttt{>=0.4.22 <0.6.0} routed to \texttt{0.4.25} and failed on \texttt{payable}), and \textbf{87.3\%} on Wild (262/300).
+
+However, two downstream barriers limited full end-to-end coverage. First, \texttt{ir.cpp} crashed with \texttt{nlohmann::json} \texttt{type\_error.306} (\texttt{null} field passed to \texttt{value()}) on \textbf{14/141} Curated and \textbf{22/262} Wild contracts (plus 3 \texttt{type\_error.302} failures). Second, SmartShield's fail-closed gates classified \textbf{71.7\%} of analyzed Curated contracts (91/127), \textbf{98.1\%} of analyzed SolidiFI contracts (304/310), and \textbf{98.7\%} of analyzed Wild contracts (234/237) as \texttt{partial}, yielding full \texttt{completed} rates of only \textbf{25.2\%}, \textbf{1.7\%}, and \textbf{1.0\%}. Across Wild ($n=237$ analyzed), SmartShield emitted 120 findings across 116 contracts, all belonging to \texttt{ACC-001}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_coverage.pdf}
+\caption{Compilation coverage vs.\ analyzer execution and fail-closed \texttt{completed} status across 793 external contracts.}
+\label{fig:coverage}
+\end{figure}
+
+\subsection{Detection Effectiveness vs.\ Slither (RQ2)}
+Table~\ref{tab:detection} and Fig.~\ref{fig:detection} compare SmartShield (Config~B) against Slither~0.11.6 on contracts analyzed by both tools. On \textbf{SmartBugs Curated} ($n=123$), SmartShield exhibits extreme precision--recall polarization:
+\begin{itemize}
+\item On \texttt{ACC-001} and \texttt{TMP-001}, SmartShield outperformed Slither in F1: \texttt{ACC-001} reached F1=\textbf{0.524} vs.\ Slither's 0.186, and on the 36 \texttt{completed}-only contracts \texttt{ACC-001} improved to Precision=0.909 (95\% CI $[0.623,0.984]$), Recall=0.833 ($[0.552,0.953]$), and F1=\textbf{0.870} vs.\ Slither's 0.353. On \texttt{TMP-001}, SmartShield achieved 1.000 precision (TP=1, FP=0) and F1=\textbf{0.400} vs.\ Slither's 0.348 (15 FPs).
+\item Conversely, on \texttt{REN-001} SmartShield recorded TP=0, FP=6, FN=21 (F1=0.000 vs.\ Slither's 0.656), and on \texttt{UEC-001} it reached Recall=0.042 (TP=2, FN=46, F1=0.080 vs.\ Slither's 0.780) because 0.4.x reentrancy contracts frequently omit preceding storage \texttt{require} guards or trigger fail-closed gates, and \texttt{low(c)} omits \texttt{.send()}.
+\end{itemize}
+
+On \textbf{SolidiFI}, SmartShield outperformed Slither on \texttt{Timestamp-Dependency} (F1=\textbf{0.857}, Precision=1.000, 0~FPs vs.\ Slither F1=0.623 with 58~FPs) and slightly led on \texttt{Re-entrancy} (F1=\textbf{0.630} vs.\ 0.617, with 33 vs.\ 51 FPs). However, SmartShield scored F1=0.000 on \texttt{tx.origin} (Slither 0.976), \texttt{Unhandled-Exceptions} (Slither 0.954), and \texttt{Unchecked-Send} (Slither 0.074), as SolidiFI injects those patterns inside inherited functions or via \texttt{.send()}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_detection_comparison.pdf}
+\caption{Per-rule F1 comparison of SmartShield vs.\ Slither 0.11.6 on (a) SmartBugs Curated ($n=123$) and (b) SolidiFI vs.\ negative controls ($n=130$--$137$).}
+\label{fig:detection}
+\end{figure*}
+
+\subsection{ML Generalization Gap and Latency Scaling (RQ3)}
+On the 28-contract internal Solidity~0.8.20 corpus, deterministic rules achieved Macro F1=0.9333 (100\% precision, missing \texttt{F14} timestamp ternary), while the \texttt{LogisticRegression} classifiers achieved F1=1.0000 across all 5 classes (Brier scores 0.0015--0.0197). When evaluated without retraining on 141 compiled SmartBugs Curated contracts, however, the ML feature extractor crashed on 4 contracts with \texttt{body: null} interfaces and F1 collapsed to \textbf{0.000} (\texttt{REN-001}), \textbf{0.381} (\texttt{UEC-001}), \textbf{0.500} (\texttt{TMP-001}), and \textbf{0.375} (\texttt{ACC-001}). Thus, the small-corpus ML component does not generalize externally.
+
+Table~\ref{tab:latency} and Fig.~\ref{fig:latency} report repeated-trial runtime measurements. Across 140 internal runs, \texttt{solc-js} compilation dominated end-to-end latency (1092.2~ms mean, 94.8\% of total 1151.9~ms), whereas the C++20 core averaged \textbf{59.7~ms} (P99=137.7~ms). Switching to native \texttt{solc.exe} on 23 Curated contracts reduced compilation to \textbf{66.1~ms} mean and total end-to-end latency to \textbf{125.2~ms} ($9.2\times$ faster). Across contract sizes, mean core latency scaled modestly from 51.3~ms ($\le 34$ LOC) to 71.1~ms ($>34$ LOC).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_latency.pdf}
+\caption{(a) Compilation vs.\ C++20 core latency for \texttt{solc-js} and native \texttt{solc.exe}; (b) core latency scaling by contract LOC.}
+\label{fig:latency}
+\end{figure}
+
+\subsection{Automated Remediation and Independent Verification (RQ4)}
+Across 21 internal finding pairs, \texttt{remediation.py} generated and recompiled 20/21 patches (95\%) and cleared SmartShield's target detector in 17/21 cases (81\%; 3 contracts contained a second finding of the same rule). On 31 SmartBugs Curated pairs, 24/31 patches (77\%) generated and recompiled (7 \texttt{ACC-001} targets failed regex function lookup) and 21/31 (68\%) cleared SmartShield. When audited independently with Slither: among cases where Slither flagged the vulnerability pre-patch, Slither verified post-patch elimination in \textbf{8/18} internal cases (4/4 \texttt{REN-001}, 4/4 \texttt{TXO-001}) and \textbf{5/15} Curated cases (3/5 \texttt{REN-001} on \texttt{wallet\_02}--\texttt{04}, 2/2 \texttt{TXO-001} on \texttt{mycontract}/\texttt{phishable}). Conversely, 5 \texttt{UEC-001}/\texttt{TMP-001} internal patches that passed SmartShield still triggered Slither's \texttt{low-level-calls} or \texttt{weak-prng} checks post-patch.

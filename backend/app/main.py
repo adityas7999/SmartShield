@@ -13,17 +13,15 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError, field_validator
 from .report import Report, RULES
-from . import ml_adapter, remediation
+from . import compiler, ml_adapter, remediation
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ANALYZER = REPOSITORY_ROOT / "build" / "core" / "smartshield-analyzer"
-LOCAL_SOLCJS = REPOSITORY_ROOT / "backend" / "solc" / "node_modules" / ".bin" / "solcjs"
-LOCAL_SOLC_SCRIPT = REPOSITORY_ROOT / "backend" / "solc" / "compile.cjs"
 ALLOWED_FIXTURES = {
     "vulnerable": REPOSITORY_ROOT / "tests" / "contracts" / "vulnerable" / "TxOriginWallet.sol",
     "multi": REPOSITORY_ROOT / "tests" / "acceptance" / "Multi.sol",
-    "unsupported": REPOSITORY_ROOT / "tests" / "acceptance" / "TXO_uncertain.sol",
+    "unsupported": REPOSITORY_ROOT / "tests" / "acceptance" / "InlineUnordered.sol",
     "safe": REPOSITORY_ROOT / "tests" / "contracts" / "benign" / "MsgSenderWallet.sol",
 }
 
@@ -31,6 +29,7 @@ ALLOWED_FIXTURES = {
 class AnalyzeRequest(BaseModel):
     source: str = Field(min_length=1, max_length=1_000_000)
     fileName: str = Field(min_length=1, max_length=160)
+    sources: dict[str, str] | None = None
 
     @field_validator("source")
     @classmethod
@@ -44,6 +43,17 @@ class AnalyzeRequest(BaseModel):
     def valid_solidity_file_name(cls, value: str) -> str:
         if Path(value).name != value or not re.fullmatch(r"[A-Za-z0-9_.-]+\.sol", value):
             raise ValueError("fileName must be a simple .sol file name")
+        return value
+
+    @field_validator("sources")
+    @classmethod
+    def valid_extra_sources(cls, value: dict[str, str] | None) -> dict[str, str] | None:
+        if value is None:
+            return None
+        for k in value:
+            p = Path(k)
+            if p.is_absolute() or ".." in p.parts or not k.endswith(".sol"):
+                raise ValueError("extra sources must use safe relative .sol paths")
         return value
 
 
@@ -92,25 +102,18 @@ def _error(status_code: int, code: str, message: str, **extra: Any) -> HTTPExcep
     return HTTPException(status_code=status_code, detail={"code": code, "message": message, **extra})
 
 
-def _resolve_solc() -> list[str]:
-    configured = os.getenv("SMARTSHIELD_SOLC_BIN")
-    candidates = [configured, shutil.which("solc")]
-    for candidate in candidates:
-        if candidate and Path(candidate).is_file() and os.access(candidate, os.X_OK):
-            return [candidate]
-    if LOCAL_SOLC_SCRIPT.is_file():
-        node = shutil.which("node")
-        if node:
-            return [node, str(LOCAL_SOLC_SCRIPT)]
-    if LOCAL_SOLCJS.is_file() and os.access(LOCAL_SOLCJS, os.X_OK):
-        return [str(LOCAL_SOLCJS)]
-    raise _error(
-        503,
-        "solc_unavailable",
-        "No Solidity compiler was found. Install solc 0.8.20 or run npm ci in backend/solc.",
-    )
+def _compile_source_with_version(
+    source: str, file_name: str, extra_sources: dict[str, str] | None = None
+) -> tuple[dict[str, Any], str]:
+    try:
+        return compiler.compile_solidity(source, file_name, extra_sources=extra_sources)
+    except compiler.CompilerError as exc:
+        raise _error(exc.status_code, exc.code, exc.message, diagnostics=exc.diagnostics) from exc
 
 
+def _compile_source(source: str, file_name: str) -> dict[str, Any]:
+    out, _ = _compile_source_with_version(source, file_name)
+    return out
 def _resolve_analyzer() -> str:
     configured = os.getenv("SMARTSHIELD_ANALYZER_BIN")
     if configured:
@@ -155,59 +158,6 @@ def _decode_json_output(stdout: str, component: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise _error(502, f"{component}_invalid_output", f"{component} returned an unexpected value.")
     return value
-
-
-def _compile_source(source: str, file_name: str) -> dict[str, Any]:
-    standard_input = {
-        "language": "Solidity",
-        "sources": {file_name: {"content": source}},
-        "settings": {
-            "outputSelection": {"*": {"": ["ast"]}},
-        },
-    }
-    try:
-        command = _resolve_solc()
-        if str(LOCAL_SOLC_SCRIPT) not in command:  # wrapper checks its own exact pinned version
-            version = subprocess.run([*command, '--version'], text=True, capture_output=True, timeout=20, check=False)
-            if version.returncode or '0.8.20+commit.a1b79de6' not in version.stdout:
-                raise _error(503, 'compiler_version', 'SmartShield requires pinned solc 0.8.20+commit.a1b79de6.')
-        completed = subprocess.run(
-            [*command, "--standard-json"],
-            input=json.dumps(standard_input),
-            text=True,
-            capture_output=True,
-            timeout=20,
-            check=False,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise _error(504, "parse_timeout", "Solidity parsing exceeded 20 seconds.") from exc
-    except OSError as exc:
-        raise _error(502, "solc_failure", "The Solidity compiler could not be started.") from exc
-
-    if completed.returncode != 0 and not completed.stdout.strip():
-        raise _error(
-            502,
-            "solc_failure",
-            "The Solidity compiler failed.",
-            diagnostics=[completed.stderr.strip()] if completed.stderr.strip() else [],
-        )
-
-    compiler_output = _decode_json_output(completed.stdout, "solc")
-    diagnostics = [
-        item.get("formattedMessage", item.get("message", "Unknown compiler error"))
-        for item in compiler_output.get("errors", [])
-        if item.get("severity") == "error"
-    ]
-    if diagnostics:
-        raise _error(
-            422,
-            "parse_failed",
-            "Solidity compilation failed; analysis was not run.",
-            diagnostics=diagnostics,
-        )
-    if file_name not in compiler_output.get("sources", {}):
-        raise _error(502, "ast_missing", "solc completed but did not return the requested source AST.")
-    return compiler_output
 
 
 def _run_analyzer(compiler_output: dict[str, Any], source: str, file_name: str) -> dict[str, Any]:
@@ -334,21 +284,26 @@ def analyze(request: AnalyzeRequest) -> dict[str, Any]:
     identity = {"fileName": request.fileName, "byteLength": len(source_bytes),
                 "sha256": hashlib.sha256(source_bytes).hexdigest()}
     try:
-        compiler_output = _compile_source(request.source, request.fileName)
+        compiler_output, compiler_version = _compile_source_with_version(
+            request.source, request.fileName, extra_sources=request.sources
+        )
         result = _run_analyzer(compiler_output, request.source, request.fileName)
         ml_adapter.evaluate_shadow(compiler_output, request.source, request.fileName, result.get("findings", []))
         result['source'] = identity
-        result['compilerVersion'] = '0.8.20+commit.a1b79de6'
+        result['compilerVersion'] = compiler_version
         result['mlAnalysis'] = ml_adapter.analyze_contract(compiler_output, request.source, request.fileName, result.get("findings", []))
         return Report.model_validate(result).model_dump()
     except HTTPException as exc:
         detail = exc.detail
-        compile_error = detail['code'] == 'parse_failed'
+        compile_error = detail['code'] in {
+            'parse_failed', 'compiler_version_conflict', 'compiler_version_unsupported'
+        }
         report = {"schemaVersion": "1.0.0", "reportVersion": "1.0.0",
                   "status": "compilation_error" if compile_error else "analyzer_error",
                   "source": identity, "compilerVersion": None,
                   "compilerErrors": detail.get('diagnostics', []) if compile_error else [],
                   "findings": [], "ruleResults": [{"ruleId": r, "status": "failed", "reasons": [detail['message']]} for r in RULES],
+                  "functionResults": [],
                   "summary": {"total": 0, "byRule": {r: 0 for r in RULES}, "bySeverity": {s: 0 for s in ('high', 'medium', 'low')}},
                   "analysisLimitations": ["Analysis did not complete; no security conclusion is available."],
                   "mlAnalysis": None}

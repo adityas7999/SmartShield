@@ -1,0 +1,35 @@
+{
+  "timestamp_utc": "2026-12-09T13:21:00Z",
+  "git_commit": "4fd7154ded1f4fd50ae7c87358ee23642a643259",
+  "branch": "main",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.5",
+  "datasets": {
+    "smartbugs_curated": {
+      "commit": "230e649123477eff332742a59a1c7cc6dc286cab",
+      "total": 143
+    },
+    "solidifi": {
+      "commit": "72ab2fc54b3f69f86692bbbd327b42659fb73612",
+      "total": 350,
+      "injected_bugs": 9369
+    },
+    "smartbugs_wild": {
+      "commit": "91ec17573d3e0f42cc7d4a6d2883b941901c26e5",
+      "total": 47398,
+      "sample_size": 300,
+      "seed": 42
+    }
+  },
+  "tools": {
+    "smartshield_core": "build/core/smartshield-analyzer.exe (C++20, g++ 13.2.0)",
+    "solc_pinned": "0.8.20+commit.a1b79de6 (solc-js)",
+    "solc_version_aware": [
+      "0.4.25",
+      "0.5.17",
+      "0.7.6",
+      "0.8.20"
+    ],
+    "slither": "0.11.6"
+  }
+}

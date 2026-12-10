@@ -74,11 +74,16 @@ def patch_unchecked_call(source: str, finding: dict[str, Any]) -> tuple[str, str
                 lines.insert(idx + 1, check_stmt)
                 return "".join(lines), f"Added require({var_name}, ...) verification for low-level call return status."
 
-        # Case 2: Bare target.call(...)
-        if re.search(r"\.(call|delegatecall|staticcall)\b", stripped):
+        # Case 2: Bare target.call(...) / target.send(...)
+        if re.search(r"\.(call|delegatecall|staticcall|send)\b", stripped):
             if stripped.endswith(";"):
                 inner_call = stripped[:-1].strip()
-                lines[idx] = f'{indent}(bool success, ) = {inner_call};\n{indent}require(success, "call failed");\n'
+                is_send = bool(re.search(r"\.send\s*\(", stripped))
+                is_legacy_04 = bool(re.search(r"pragma\s+solidity\s+[^;]*0\.4\.", source))
+                if is_send or is_legacy_04:
+                    lines[idx] = f'{indent}bool success = {inner_call};\n{indent}require(success, "call failed");\n'
+                else:
+                    lines[idx] = f'{indent}(bool success, ) = {inner_call};\n{indent}require(success, "call failed");\n'
                 return "".join(lines), "Captured low-level call return status and added require(success, ...) check."
 
     return source, "No patch generated: call structure not recognized."

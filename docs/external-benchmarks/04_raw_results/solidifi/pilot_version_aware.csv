@@ -1,0 +1,117 @@
+dataset,contract_id,sha256,pragma,solc_version,config,compile_ok,analysis_ok,status,error_msg,compile_ms,core_ms,total_ms,findings_total,findings_rules,unsupported_rules
+solidifi,Overflow-Underflow_buggy_1,b9b6f263036d2c4d1bfc8a39d3185ccb2a2d620ade2b9082403bf9fe7d13f192,>=0.4.22 <0.6.0,0.4.25,version_aware,False,False,compile_failed,solc_0.4.25_not_installed,0.0,0.0,0.0,0,,
+solidifi,Overflow-Underflow_buggy_10,461671dfa9294ffe5bf9a4da92fbbc9173e45081adb956b389b553958a6de76d,>=0.4.21 < 0.6.0,0.4.25,version_aware,False,False,compile_failed,solc_0.4.25_not_installed,0.0,0.0,0.0,0,,
+solidifi,Overflow-Underflow_buggy_11,8043423d2d449063fbf182c76c44c79f2349524c34af47f251318b930184a6cc,^0.5.0,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",667.46,0.0,667.46,0,,
+solidifi,Overflow-Underflow_buggy_12,f5050f16b3daf9f3a061706e7dbb0eeff0da5bb22da51e84a7c3707b73ac8556,>=0.4.23 <0.6.0,0.4.25,version_aware,False,False,compile_failed,solc_0.4.25_not_installed,0.0,0.0,0.0,0,,
+solidifi,Overflow-Underflow_buggy_13,e9516787a0af1d5746c369092a48e7b92edc21f63762d006d06761c69151da25,>=0.4.22 <0.6.0,0.4.25,version_aware,False,False,compile_failed,solc_0.4.25_not_installed,0.0,0.0,0.0,0,,
+solidifi,Overflow-Underflow_buggy_14,21b1bc6d0a642791edf5546b30fbd023d5c67be3bf621384722923feff05488a,^0.5.1,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",26.33,0.0,26.33,0,,
+solidifi,Overflow-Underflow_buggy_15,70c2d39769312323ca60eebefa295662b2eebe86efc5a6ccd4d8f579c74e11bd,^0.5.7,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",27.76,0.0,27.76,0,,
+solidifi,Overflow-Underflow_buggy_16,28bf484bdff1fdcadd55b0cfc157a49415ccd71bfbf6b2b692b75de81f3fd850,^0.5.11,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",29.72,0.0,29.72,0,,
+solidifi,Overflow-Underflow_buggy_17,90be0b4df4d02bec8094ce98bec1e17b64922237fae26c0dfafc06a66f6c6d5a,^0.5.6,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",29.87,0.0,29.87,0,,
+solidifi,Overflow-Underflow_buggy_18,9742210ab0f403ec839d6438307ca4f67314761b60b074d97c2b3ef0a6c6cb14,>=0.5.9,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",26.91,0.0,26.91,0,,
+solidifi,Overflow-Underflow_buggy_19,2c1f04783c52c317e353b67c22b7735b59a4ac9e3e9ac41b20af2b384f6421f2,^0.5.1,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",24.88,0.0,24.88,0,,
+solidifi,Overflow-Underflow_buggy_2,5607ebf224a640493d6ee4ce1558030e4304d38c8df1e2b593c506c929367355,^0.5.1,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",28.17,0.0,28.17,0,,
+solidifi,Overflow-Underflow_buggy_20,96332f282679fba249b87634a1bc75ee503c60223423501019a4b4a4af1d060f,^0.5.10,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",26.88,0.0,26.88,0,,
+solidifi,Overflow-Underflow_buggy_21,daf63deec8863977fc5bfdca7aa8226eebc794b171517c09da2e0ad16f177540,^0.5.11,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",24.35,0.0,24.35,0,,
+solidifi,Overflow-Underflow_buggy_22,268e4cfcecaa3cc794bbd9070f21aff2136f03b103938f2a01ce2d3298aee3c2,>=0.5.1,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",24.73,0.0,24.73,0,,
+solidifi,Overflow-Underflow_buggy_23,49d96a630b441e30193e65f546c17b52d0d80c2d5716f2b0ad3087744b80496d,^0.5.2,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",24.15,0.0,24.15,0,,
+solidifi,Overflow-Underflow_buggy_24,720d86aa4c6e7e996691f1c01b1f954dc49801cbcf48436656ff8d4155da0596,^0.5.0,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",27.04,0.0,27.04,0,,
+solidifi,Overflow-Underflow_buggy_25,0b15e67a2a05de0adcd2b96d4f39c95916bf54e05c589f4b500afa0e15061d10,^0.5.11,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",26.27,0.0,26.27,0,,
+solidifi,Overflow-Underflow_buggy_26,fbbaaa3873cce5988a1281b92824c020d29998b4170be46139c43cdfee0a6341,^0.5.2,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",27.46,0.0,27.46,0,,
+solidifi,Overflow-Underflow_buggy_27,8c2e7f7ab217d3b6fb0c76a68c65d9458b9f7f132dce2e2de3a66cae640f04d4,^0.5.0,0.5.17,version_aware,False,False,compile_failed,"solc_0.5.17_exit_200: An unrecognized parameter in the argument standard-json
+
+
+  The program 'soltest.exe' is a Boost.test module containing unit tests.
+
+  Usage
+    soltest.exe [Boost.Test argument]... [-- [custom test m",25.39,0.0,25.39,0,,

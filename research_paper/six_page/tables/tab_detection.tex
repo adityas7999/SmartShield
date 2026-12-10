@@ -1,0 +1,35 @@
+\begin{table*}[t]
+\caption{Head-to-Head Detection Performance: SmartShield (Version-Aware) vs. Slither 0.11.6 on Eligible Analyzed Contracts}
+\label{tab:detection}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+\textbf{Dataset / Category} & \textbf{Rule} & \textbf{$n$} & \textbf{Tool} & \textbf{TP} & \textbf{FP} & \textbf{TN} & \textbf{FN} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} \\
+\midrule
+SmartBugs Curated (Reentrancy) & REN-001 & 123 & SmartShield & 0 & 6 & 96 & 21 & 0.000 & 0.000 & 0.000 \\
+ & & 123 & Slither & 21 & 22 & 80 & 0 & 0.488 & 1.000 & \textbf{0.656} \\
+SmartBugs Curated (Unchecked Low-Level) & UEC-001 & 123 & SmartShield & 2 & 0 & 75 & 46 & \textbf{1.000} & 0.042 & 0.080 \\
+ & & 123 & Slither & 48 & 27 & 48 & 0 & 0.640 & 1.000 & \textbf{0.780} \\
+SmartBugs Curated (Time Manipulation) & TMP-001 & 123 & SmartShield & 1 & 0 & 119 & 3 & \textbf{1.000} & 0.250 & \textbf{0.400} \\
+ & & 123 & Slither & 4 & 15 & 104 & 0 & 0.210 & 1.000 & 0.348 \\
+SmartBugs Curated (Access Control) & ACC-001 & 123 & SmartShield & 11 & 15 & 92 & 5 & \textbf{0.423} & \textbf{0.688} & \textbf{0.524} \\
+ & & 123 & Slither & 4 & 23 & 84 & 12 & 0.148 & 0.250 & 0.186 \\
+\midrule
+Curated \texttt{completed}-only Subset & ACC-001 & 36 & SmartShield & 10 & 1 & 23 & 2 & \textbf{0.909} & \textbf{0.833} & \textbf{0.870} \\
+ & & 36 & Slither & 3 & 2 & 22 & 9 & 0.600 & 0.250 & 0.353 \\
+\midrule
+SolidiFI: Re-entrancy vs. Neg.\ Controls & REN-001 & 130 & SmartShield & 34 & 33 & 56 & 7 & \textbf{0.507} & 0.829 & \textbf{0.630} \\
+ & & 130 & Slither & 41 & 51 & 38 & 0 & 0.446 & 1.000 & 0.617 \\
+SolidiFI: Timestamp-Dep.\ vs. Neg.\ Controls & TMP-001 & 137 & SmartShield & 36 & 0 & 89 & 12 & \textbf{1.000} & 0.750 & \textbf{0.857} \\
+ & & 137 & Slither & 48 & 58 & 31 & 0 & 0.453 & 1.000 & 0.623 \\
+SolidiFI: \texttt{tx.origin} vs. Neg.\ Controls & TXO-001 & 130 & SmartShield & 0 & 0 & 89 & 41 & 0.000 & 0.000 & 0.000 \\
+ & & 130 & Slither & 41 & 2 & 87 & 0 & \textbf{0.954} & \textbf{1.000} & \textbf{0.976} \\
+SolidiFI: Unhandled-Exc.\ vs. Neg.\ Controls & UEC-001 & 130 & SmartShield & 0 & 0 & 89 & 41 & 0.000 & 0.000 & 0.000 \\
+ & & 130 & Slither & 41 & 4 & 85 & 0 & \textbf{0.911} & \textbf{1.000} & \textbf{0.954} \\
+SolidiFI: Unchecked-Send vs. Neg.\ Controls & UEC-001 & 137 & SmartShield & 0 & 0 & 89 & 48 & 0.000 & 0.000 & 0.000 \\
+ & & 137 & Slither & 2 & 4 & 85 & 46 & \textbf{0.333} & \textbf{0.042} & \textbf{0.074} \\
+\bottomrule
+\end{tabular}
+\end{table*}

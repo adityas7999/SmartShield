@@ -1,0 +1,6 @@
+dataset,tool,total,compile_ok,analysis_ok,full_completed,partial,compile_failed,analyzer_failed
+smartbugs_curated,SmartShield_v2,143,141,141,71,70,2,0
+smartbugs_curated,Slither_0.11.6,143,138,138,138,0,5,0
+solidifi,SmartShield_v2,350,294,294,40,254,56,0
+solidifi,Slither_0.11.6,350,294,294,294,0,56,0
+smartbugs_wild,SmartShield_v2,300,261,261,63,198,39,0

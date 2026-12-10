@@ -68,6 +68,7 @@ struct Variable {
   VariableKind kind{VariableKind::local};
   std::string storage;
   SourceLocation location;
+  std::string declaring_contract;
 };
 
 enum class CallKind {
@@ -94,6 +95,8 @@ struct Call {
   std::vector<IrId> arguments;
   std::optional<IrId> value;
   SourceLocation location;
+  IrId callee_declaration{no_id};
+  bool is_super{false};
 };
 
 enum class AccessKind { read, write };
@@ -156,8 +159,13 @@ struct Function {
   std::vector<Variable> parameters;
   std::vector<Variable> returns;
   std::vector<ModifierApplication>
-      modifiers;  // Preserved, never expanded into the body.
+      modifiers;  // Resolved modifiers are expanded cleanly into the body.
   std::optional<Statement> body;
+  bool is_constructor{false};
+  bool is_virtual{false};
+  std::string declaring_contract;
+  long long ast_id{0};
+  std::vector<IrId> mutex_variables;
 };
 
 struct Contract {
@@ -168,6 +176,9 @@ struct Contract {
   SourceLocation location;
   std::vector<Variable> variables;
   std::vector<Function> functions;
+  bool inheritance_resolved{true};
+  long long ast_id{0};
+  std::vector<long long> linearized_bases;
 };
 
 struct Program {

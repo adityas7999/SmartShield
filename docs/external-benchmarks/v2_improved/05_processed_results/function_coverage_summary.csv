@@ -1,0 +1,4 @@
+dataset,analyzed_contracts,functions_total,functions_completed,functions_completed_pct,functions_partial,functions_unsupported
+smartbugs_curated,141,748,500,66.84,1,247
+solidifi,294,12109,10721,88.54,70,1318
+smartbugs_wild,261,3739,2610,69.8,61,1068

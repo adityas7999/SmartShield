@@ -1,6 +1,3 @@
-# Feature extraction
+# Feature Extraction (`semantic-cfg-v1`)
 
-Reserved for the shared compiler/IR/CFG-coupled feature extractor. A
-text-only Python parser is not an acceptable substitute for production
-semantics. Implementation is blocked until reviewed external candidates and a
-stable extraction interface are available.
+Implements per-rule semantic AST/CFG feature extraction (`extractor.py`, `schema.py`) with **8 features per rule** across `TXO-001`, `REN-001`, `ACC-001`, `UEC-001`, and `TMP-001` for **shadow ML** evaluation.

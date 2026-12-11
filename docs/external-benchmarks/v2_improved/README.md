@@ -9,10 +9,15 @@ This versioned evaluation directory (`docs/external-benchmarks/v2_improved/`) st
 4. **Expanded Sound Modeling (`ir.cpp`, `cfg.cpp`, `analyzer.cpp`):** `CallKind::send` in `UEC-001`, modifier expansion, mutex-guard recognition, `linearizedBaseContracts` inheritance merging, bounded internal call traversal (`depth <= 3`), and short-circuit `&&`/`||` CFG branch edges.
 
 ## Contents
-- [06_analysis/RESULTS.md](file:///e:/html/SmartShield/docs/external-benchmarks/v2_improved/06_analysis/RESULTS.md) — Verified coverage, detection vs. Slither 0.11.6, latency, ML, and remediation tables.
-- [06_analysis/FAILURE_ANALYSIS_V2.md](file:///e:/html/SmartShield/docs/external-benchmarks/v2_improved/06_analysis/FAILURE_ANALYSIS_V2.md) — Resolved bugs vs. remaining compilation, gate, and detector boundaries.
-- [REPRODUCE_V2.md](file:///e:/html/SmartShield/docs/external-benchmarks/v2_improved/REPRODUCE_V2.md) — Exact environment, regression tests, and reproduction commands.
-- [benchmark_summary_v2.json](file:///e:/html/SmartShield/docs/external-benchmarks/v2_improved/benchmark_summary_v2.json) & [benchmark_summary_v2.csv](file:///e:/html/SmartShield/docs/external-benchmarks/v2_improved/benchmark_summary_v2.csv) — Machine-readable summary outputs.
+- [06_analysis/RESULTS.md](06_analysis/RESULTS.md) — Verified coverage, detection vs. Slither 0.11.6, latency, ML, and remediation tables.
+- [06_analysis/FAILURE_ANALYSIS_V2.md](06_analysis/FAILURE_ANALYSIS_V2.md) — Resolved bugs vs. remaining compilation, gate, and detector boundaries.
+- [REPRODUCE_V2.md](REPRODUCE_V2.md) — Exact environment, regression tests, and reproduction commands.
+- [benchmark_summary_v2.json](benchmark_summary_v2.json) & [benchmark_summary_v2.csv](benchmark_summary_v2.csv) — Machine-readable summary outputs.
 - `04_raw_results/` — All raw SmartShield v2 JSON/CSV outputs, matched Slither 0.11.6 runs, and remediation diffs.
 - `05_processed_results/` — Processed CSVs (`per_rule_results.csv`, `confusion_matrices.csv`, `compiler_compatibility.csv`, `function_coverage_summary.csv`, `performance_results.csv`, `performance_summary.json`, `remediation_results.csv`, `ablation_ml_generalization.csv`, `unsupported_reasons_summary.csv`).
 - `07_visualisations/` — Publication figures (`fig_coverage`, `fig_detection_comparison`, `fig_latency`, `fig_remediation`, `fig_ml_generalization`, `fig_architecture`).
+
+## Hardware (TODO: authors to fill)
+- **CPU model:** `TODO`
+- **RAM:** `TODO`
+- **OS:** Windows AMD64 (`TODO: exact OS version/build`)

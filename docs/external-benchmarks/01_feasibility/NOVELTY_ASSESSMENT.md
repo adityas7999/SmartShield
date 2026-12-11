@@ -1,3 +1,5 @@
+> **Historical, superseded by [docs/external-benchmarks/v2_improved/06_analysis/RESULTS.md](../v2_improved/06_analysis/RESULTS.md).**
+
 # Literature Review & Novelty Assessment
 
 ## 1. Key Primary Literature Comparison

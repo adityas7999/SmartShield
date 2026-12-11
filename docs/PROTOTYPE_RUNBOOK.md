@@ -1,3 +1,5 @@
+> **Historical, superseded by [README.md](../README.md) and [REPRODUCE.md](../REPRODUCE.md).**
+
 # Runbook
 
 The TXO-only prototype has been replaced by the four-rule MVP. Follow the current

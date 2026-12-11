@@ -1,5 +1,7 @@
 # Four-rule MVP specification (report 1.0.0)
 
+> **Four-rule MVP baseline specification.** Superseded in v2 by five-rule coverage (adding `TMP-001` / SWC-116, SWC-120), multi-version `solc` dispatch (`0.4.25`–`0.8.20`), `linearizedBaseContracts` inheritance merging, bounded internal call summaries (`depth <= 3`), and function-level fail-closed reporting (`functionResults`); see [`docs/external-benchmarks/v2_improved/06_analysis/RESULTS.md`](../external-benchmarks/v2_improved/06_analysis/RESULTS.md).
+
 This specification supersedes the Sprint 0 detector proposal for implemented behavior.
 It defines bounded rules, not a universal Solidity audit. All findings describe potential
 issues. Severity is impact-oriented, confidence describes the evidence, not exploitability.

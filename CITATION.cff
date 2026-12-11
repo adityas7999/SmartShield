@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use SmartShield in your research, please cite it using the metadata below."
+title: "SmartShield: Fail-Closed C++20 Solidity Static Analyzer and Heuristic Remediation Workspace"
+type: software
+authors:
+  - family-names: Pathrabe
+    given-names: Aayush
+  - family-names: Parit
+    given-names: Aditya Arun
+  - family-names: Shermale
+    given-names: Aditya Bajirao
+  - family-names: Pathak
+    given-names: Aditya Mukund
+repository-code: "https://github.com/adityas7999/SmartShield"
+commit: "d4f87ecfedfb566623168b52b1d12413183752f9"
+date-released: "2026-12-11"

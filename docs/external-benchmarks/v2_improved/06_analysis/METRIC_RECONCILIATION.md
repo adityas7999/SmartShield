@@ -1,6 +1,6 @@
 # Metric Reconciliation Map — Manuscript to Raw Records
 
-Every numerical claim in `research_paper/six_page/main.tex` is traced below to its authoritative raw source under `docs/external-benchmarks/v2_improved/` (and `ml/` for the 28-contract internal corpus).
+Every numerical claim in the external six-page manuscript (not tracked in this repository) is traced below to its authoritative raw source under `docs/external-benchmarks/v2_improved/` (and `ml/` for the 28-contract internal corpus).
 
 | Manuscript Location | Reported Metric | Raw Source File(s) | Exact Computation / Filter |
 |---|---|---|---|

@@ -1,3 +1,5 @@
+> **Historical, superseded by [ml/README.md](../ml/README.md) and [ablation_ml_generalization.csv](external-benchmarks/v2_improved/05_processed_results/ablation_ml_generalization.csv).**
+
 # SmartShield ML integration plan
 
 ## Checkpoint

@@ -1,3 +1,5 @@
+> **Historical, superseded by [v2_improved/README.md](external-benchmarks/v2_improved/README.md).**
+
 # Four-rule implementation inventory
 
 Baseline inspected: `dd1921808d48ed911b10336e931392a6f28159a3` (current main on

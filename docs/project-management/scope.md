@@ -1,3 +1,5 @@
+> **Historical, superseded by [README.md](../../README.md) and [FOUR_RULE_MVP.md](../specifications/FOUR_RULE_MVP.md).**
+
 # SmartShield — Project Scope
 
 ## Objective

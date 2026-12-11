@@ -48,3 +48,18 @@ limits, input has a one-million-character bound, and the compiler version is che
 The API accepts one source file, with no import callback or arbitrary filesystem access.
 It does not persist scans. Runtime overrides: SMARTSHIELD_ANALYZER_BIN and, optionally,
 SMARTSHIELD_SOLC_BIN (must report the exact supported compiler build).
+
+## Remediation endpoint (`POST /api/remediate`)
+
+`POST /api/remediate` accepts `{ "fileName": "Contract.sol", "source": "...", "findingId": "...", "ruleId": "..." }`
+and returns patch synthesis and re-verification fields (`status`, `findingId`, `ruleId`, `function`, `fileName`,
+`explanation`, `originalSource`, `patchedSource`, `diff`, `compilationPassed`, `targetEliminated`,
+`remainingFindingsCount`, `reverified`, `error`) together with before/after verification metadata:
+`beforeStatus`, `afterStatus`, `beforeRuleResults`, `afterRuleResults`, `beforeSummary`, `afterSummary`,
+`beforeFindings`, and `afterFindings`.
+
+`POST /api/remediate/all` accepts `{ "fileName": "Contract.sol", "source": "...", "excludedFindingIds": [...] }`,
+sequentially applies patches on a working copy with recompilation and re-analysis after each patch, and returns
+`status` (`verified` | `unverified` | `combined_failed` | `clean` | `analyzer_failed`), `originalSource`,
+`finalPatchedSource`, `combinedDiff`, `perFinding`, `compiles`, `counts`, `newFindingIds`, and before/after
+verification metadata.

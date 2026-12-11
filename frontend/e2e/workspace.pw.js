@@ -113,3 +113,106 @@ test("compiler and actual analyzer failure recover to completed no-finding repor
     ),
   ).toBeVisible();
 });
+
+test("remediation comparison flow: Auto-remediate, Apply patch, and Undo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Multi-anomaly sample" }).click();
+  await expect(page.getByLabel("Solidity source code")).toContainText(
+    "contract Multi",
+  );
+  const originalSource = await page
+    .getByLabel("Solidity source code")
+    .inputValue();
+
+  await page
+    .getByRole("button", { name: "Analyze contract", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "4 findings", exact: true }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Auto-remediate", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Remediation Comparison", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".status-badge", { hasText: "Detector cleared" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Detector cleared. Behavior is not verified. Review this patch before use."),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Apply patch", exact: true }).click();
+  const updatedSource = await page
+    .getByLabel("Solidity source code")
+    .inputValue();
+  expect(updatedSource).not.toEqual(originalSource);
+
+  await page.getByRole("button", { name: "Undo patch", exact: true }).click();
+  await expect(page.getByLabel("Solidity source code")).toHaveValue(
+    originalSource,
+  );
+});
+
+test("collective remediate-all flow: 4 findings, uncheck one, apply selected, undo", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Multi-anomaly sample" }).click();
+  await expect(page.getByLabel("Solidity source code")).toContainText(
+    "contract Multi",
+  );
+  const originalSource = await page
+    .getByLabel("Solidity source code")
+    .inputValue();
+
+  await page
+    .getByRole("button", { name: "Analyze contract", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "4 findings", exact: true }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Auto-remediate all", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Collective Remediation Comparison",
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  // ACC-001 should be unchecked by default; uncheck TXO-001 to trigger backend recompute
+  const accBox = page.getByRole("checkbox", { name: /Include ACC-001 patch/ });
+  await expect(accBox).not.toBeChecked();
+  const txoBox = page.getByRole("checkbox", { name: /Include TXO-001 patch/ });
+  await expect(txoBox).toBeChecked();
+  await txoBox.click();
+  await expect(txoBox).not.toBeChecked();
+  await expect(page.getByText(/Detector cleared\. Behavior is not verified\./)).toBeVisible();
+
+  await page.screenshot({
+    path: `../build/collective-remediation-${info.project.name}.png`,
+    fullPage: true,
+  });
+
+  await page
+    .getByRole("button", { name: "Apply selected", exact: true })
+    .click();
+  const updatedSource = await page
+    .getByLabel("Solidity source code")
+    .inputValue();
+  expect(updatedSource).not.toEqual(originalSource);
+  // Excluded TXO-001 should still remain in the applied source
+  expect(updatedSource).toContain("tx.origin");
+
+  await page.getByRole("button", { name: "Undo patch", exact: true }).click();
+  await expect(page.getByLabel("Solidity source code")).toHaveValue(
+    originalSource,
+  );
+});

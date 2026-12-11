@@ -1,5 +1,24 @@
-import { useRef, useState } from "react";
-import { analyzeContract, loadFixture, remediateFinding } from "./api.js";
+import { useEffect, useRef, useState } from "react";
+import { analyzeContract, loadFixture, remediateAll, remediateFinding } from "./api.js";
+import RemediationComparisonView from "./RemediationComparisonView.jsx";
+
+const REMEDIATION_STORAGE_KEY = "smartshield.remediation.v1";
+
+function loadStoredRemediation() {
+  try {
+    const raw = window.sessionStorage.getItem(REMEDIATION_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.result) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  if (typeof window !== "undefined" && window.location.hash === "#remediation") {
+    return { expired: true };
+  }
+  return null;
+}
 
 const DEFAULT_SOURCE = `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
@@ -89,31 +108,16 @@ function PipelineVisualizer({ currentStage, failed }) {
   );
 }
 
-function Details({ finding, locate, mlData, source, fileName, onApplyFix }) {
+function Details({
+  finding,
+  locate,
+  mlData,
+  source,
+  onAutoRemediate,
+  remediatingFindingId,
+}) {
   const ruleMl = mlData?.rules?.[finding.ruleId];
-  const [remediation, setRemediation] = useState(null);
-  const [loadingRemediation, setLoadingRemediation] = useState(false);
-  const [remediationError, setRemediationError] = useState(null);
-
-  const prevFindingId = useRef(finding.id);
-  if (prevFindingId.current !== finding.id) {
-    prevFindingId.current = finding.id;
-    setRemediation(null);
-    setRemediationError(null);
-  }
-
-  async function handleGenerateFix() {
-    setLoadingRemediation(true);
-    setRemediationError(null);
-    try {
-      const res = await remediateFinding(source, fileName, finding.id, finding.ruleId);
-      setRemediation(res);
-    } catch (err) {
-      setRemediationError(err.message || "Failed to generate fix");
-    } finally {
-      setLoadingRemediation(false);
-    }
-  }
+  const isRemediating = remediatingFindingId === finding.id;
 
   return (
     <article className="finding-detail" aria-label={`Details ${finding.id}`}>
@@ -191,73 +195,23 @@ function Details({ finding, locate, mlData, source, fileName, onApplyFix }) {
       <h4>Remediation</h4>
       <p>{finding.remediation}</p>
 
-      {source && onApplyFix && (
+      {source && onAutoRemediate && (
         <section className="auto-remediation-card" aria-label="Automated Remediation">
           <div className="auto-remediation-header">
             <div>
-              <span className="auto-remediation-tag">SYNTHESIZED & VERIFIED FIX</span>
-              <h5>Automated Remediation Engine</h5>
+              <span className="auto-remediation-tag">HEURISTIC PATCH TEMPLATE</span>
+              <h5>Automated Remediation</h5>
             </div>
             <button
               type="button"
               className="generate-fix-btn"
-              disabled={loadingRemediation}
-              onClick={handleGenerateFix}
+              disabled={Boolean(remediatingFindingId)}
+              aria-busy={isRemediating}
+              onClick={() => onAutoRemediate(finding)}
             >
-              {loadingRemediation ? "Compiling & Verifying…" : "⚡ Generate Verified Fix"}
+              {isRemediating ? "Checking patch…" : "Auto-remediate"}
             </button>
           </div>
-
-          {remediationError && (
-            <div className="remediation-error-msg" role="alert">
-              ✕ {remediationError}
-            </div>
-          )}
-
-          {remediation && (
-            <div className="remediation-content">
-              <div className="remediation-status-bar">
-                <span className={`remediation-status-pill ${remediation.status === "verified" ? "verified" : "unverified"}`}>
-                  {remediation.status === "verified"
-                    ? "✓ Re-compiled & Verified (Target Eliminated)"
-                    : "⚠ " + (remediation.error || "Unverified Candidate Fix")}
-                </span>
-                {remediation.status === "verified" && (
-                  <button
-                    type="button"
-                    className="apply-fix-btn"
-                    onClick={() => onApplyFix(remediation.patchedSource)}
-                  >
-                    Apply Fix to Editor →
-                  </button>
-                )}
-              </div>
-
-              <p className="remediation-explanation">{remediation.explanation}</p>
-
-              {remediation.diff && (
-                <div className="remediation-diff-container">
-                  <div className="diff-title-bar">
-                    <span>Unified Git Diff</span>
-                    <span>Remaining findings: {remediation.remainingFindingsCount}</span>
-                  </div>
-                  <pre className="diff-pre">
-                    {remediation.diff.split("\n").map((line, idx) => {
-                      let lineClass = "diff-line";
-                      if (line.startsWith("+") && !line.startsWith("+++")) lineClass += " diff-add";
-                      else if (line.startsWith("-") && !line.startsWith("---")) lineClass += " diff-del";
-                      else if (line.startsWith("@@")) lineClass += " diff-meta";
-                      return (
-                        <div key={idx} className={lineClass}>
-                          {line || " "}
-                        </div>
-                      );
-                    })}
-                  </pre>
-                </div>
-              )}
-            </div>
-          )}
         </section>
       )}
 
@@ -322,16 +276,32 @@ function SourceView({ source, findings, selected, onSelect, focusedSpan }) {
 }
 
 export default function App() {
-  const [source, setSource] = useState(DEFAULT_SOURCE);
-  const [fileName, setFileName] = useState("Contract.sol");
-  const [mode, setMode] = useState("idle");
+  const [initialStored] = useState(() => loadStoredRemediation());
+  const [source, setSource] = useState(
+    () => initialStored?.originalSource ?? DEFAULT_SOURCE,
+  );
+  const [fileName, setFileName] = useState(
+    () => initialStored?.fileName ?? "Contract.sol",
+  );
+  const [mode, setMode] = useState(() =>
+    initialStored?.report ? "done" : "idle",
+  );
   const [error, setError] = useState(null);
-  const [report, setReport] = useState(null);
-  const [snapshot, setSnapshot] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
+  const [report, setReport] = useState(() => initialStored?.report ?? null);
+  const [snapshot, setSnapshot] = useState(
+    () => initialStored?.originalSource ?? "",
+  );
+  const [selectedId, setSelectedId] = useState(
+    () => initialStored?.selectedId ?? null,
+  );
   const [filters, setFilters] = useState(emptyFilters);
   const [focusedSpan, setFocusedSpan] = useState(null);
   const [pipelineStage, setPipelineStage] = useState(0);
+  const [remediationViewState, setRemediationViewState] = useState(
+    () => initialStored,
+  );
+  const [remediatingFindingId, setRemediatingFindingId] = useState(null);
+  const [undoSource, setUndoSource] = useState(null);
 
   const fileInputRef = useRef(null);
   const generation = useRef(0);
@@ -341,6 +311,34 @@ export default function App() {
     Object.entries(filters).every(([k, v]) => !v || f[k] === v),
   );
   const selected = findings.find((f) => f.id === selectedId);
+
+  useEffect(() => {
+    function handleHashChange() {
+      if (window.location.hash !== "#remediation") {
+        setRemediationViewState(null);
+      } else {
+        setRemediationViewState(loadStoredRemediation() ?? { expired: true });
+      }
+    }
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  function clearRemediationSession() {
+    try {
+      window.sessionStorage.removeItem(REMEDIATION_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    if (window.location.hash === "#remediation") {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+    setRemediationViewState(null);
+  }
 
   function reset() {
     generation.current++;
@@ -385,24 +383,193 @@ export default function App() {
   }
 
   const [loadingAllFixes, setLoadingAllFixes] = useState(false);
+  const [remediateAllProgress, setRemediateAllProgress] = useState(0);
 
-  function handleApplyFix(patchedSource) {
+  function openComparisonView(nextState) {
+    try {
+      window.sessionStorage.setItem(
+        REMEDIATION_STORAGE_KEY,
+        JSON.stringify(nextState),
+      );
+    } catch {
+      // ignore storage errors
+    }
+    window.location.hash = "#remediation";
+    setRemediationViewState(nextState);
+  }
+
+  async function handleAutoRemediate(finding) {
+    setRemediatingFindingId(finding.id);
+    const baseSource = snapshot || source;
+    try {
+      const res = await remediateFinding(
+        baseSource,
+        fileName,
+        finding.id,
+        finding.ruleId,
+      );
+      openComparisonView({
+        result: {
+          ...res,
+          fileName: res.fileName || fileName,
+          function: res.function || finding.function,
+          ruleId: res.ruleId || finding.ruleId,
+          findingId: res.findingId || finding.id,
+        },
+        ruleId: finding.ruleId,
+        functionName: finding.function,
+        fileName,
+        originalSource: baseSource,
+        report,
+        selectedId: finding.id,
+      });
+    } catch (err) {
+      openComparisonView({
+        result: {
+          status:
+            err?.code === "parse_failed"
+              ? "compilation_failed"
+              : "network_error",
+          ruleId: finding.ruleId,
+          function: finding.function,
+          fileName,
+          findingId: finding.id,
+          originalSource: baseSource,
+          patchedSource: baseSource,
+          diff: "",
+          compilationPassed: false,
+          targetEliminated: false,
+          error:
+            err?.message ||
+            "Network or server error while contacting remediation API.",
+        },
+        ruleId: finding.ruleId,
+        functionName: finding.function,
+        fileName,
+        originalSource: baseSource,
+        report,
+        selectedId: finding.id,
+      });
+    } finally {
+      setRemediatingFindingId(null);
+    }
+  }
+
+  function handleApplyPatch(patchedSource) {
+    setUndoSource(source);
+    clearRemediationSession();
     setSource(patchedSource);
     analyze(patchedSource);
   }
 
+  function handleUndoPatch() {
+    if (undoSource === null) return;
+    const prev = undoSource;
+    setUndoSource(null);
+    setSource(prev);
+    reset();
+  }
+
+  function handleDiscardPatch() {
+    clearRemediationSession();
+  }
+
   async function handleAutoFixAll() {
+    const baseSource = snapshot || source;
+    const total = findings.length;
     setLoadingAllFixes(true);
+    setRemediateAllProgress(total > 0 ? 1 : 0);
+
+    const progressTimer =
+      total > 1
+        ? setInterval(() => {
+            setRemediateAllProgress((prev) => (prev < total ? prev + 1 : prev));
+          }, 350)
+        : null;
+
     try {
-      const res = await remediateFinding(snapshot, fileName);
-      if (res.patchedSource && res.patchedSource !== snapshot) {
-        handleApplyFix(res.patchedSource);
+      const initialRes = await remediateAll(baseSource, fileName, []);
+      if (progressTimer) clearInterval(progressTimer);
+      setRemediateAllProgress(total);
+
+      const perFinding = Array.isArray(initialRes.perFinding)
+        ? initialRes.perFinding
+        : [];
+      const applicableIds = perFinding
+        .filter((p) => p.status === "applied")
+        .map((p) => p.findingId);
+      const defaultChecked = perFinding
+        .filter(
+          (p) =>
+            p.status === "applied" &&
+            p.ruleId !== "TMP-001" &&
+            p.ruleId !== "ACC-001" &&
+            !p.riskNote,
+        )
+        .map((p) => p.findingId);
+      const defaultExcluded = applicableIds.filter(
+        (id) => !defaultChecked.includes(id),
+      );
+
+      let finalRes = initialRes;
+      if (
+        defaultExcluded.length > 0 &&
+        initialRes.status !== "combined_failed" &&
+        initialRes.status !== "analyzer_failed"
+      ) {
+        finalRes = await remediateAll(baseSource, fileName, defaultExcluded);
       }
+
+      openComparisonView({
+        mode: "collective",
+        result: finalRes,
+        applicableIds,
+        checkedIds: defaultChecked,
+        fileName,
+        originalSource: baseSource,
+        report,
+        selectedId,
+      });
     } catch (err) {
-      console.error(err);
+      if (progressTimer) clearInterval(progressTimer);
+      openComparisonView({
+        mode: "collective",
+        result: {
+          status: "network_error",
+          fileName,
+          originalSource: baseSource,
+          finalPatchedSource: baseSource,
+          combinedDiff: "",
+          perFinding: [],
+          compiles: false,
+          counts: { attempted: total, applied: 0, failed: total },
+          error:
+            err?.message ||
+            "Network or server error while contacting collective remediation API.",
+        },
+        applicableIds: [],
+        checkedIds: [],
+        fileName,
+        originalSource: baseSource,
+        report,
+        selectedId,
+      });
     } finally {
       setLoadingAllFixes(false);
+      setRemediateAllProgress(0);
     }
+  }
+
+  async function handleRecomputeCollective(nextChecked, excludedIds) {
+    if (!remediationViewState) return;
+    const baseSource = remediationViewState.originalSource;
+    const fname = remediationViewState.fileName || fileName;
+    const res = await remediateAll(baseSource, fname, excludedIds);
+    openComparisonView({
+      ...remediationViewState,
+      result: res,
+      checkedIds: nextChecked,
+    });
   }
 
   async function analyze(sourceOverride) {
@@ -460,6 +627,15 @@ export default function App() {
       </header>
 
       <main id="main">
+        {remediationViewState ? (
+          <RemediationComparisonView
+            state={remediationViewState}
+            onApplyPatch={handleApplyPatch}
+            onDiscard={handleDiscardPatch}
+            onRecomputeCollective={handleRecomputeCollective}
+          />
+        ) : (
+          <>
         <div className="intro">
           <div className="eyebrow">HYBRID STATIC & MACHINE LEARNING VERIFICATION</div>
           <h1>Inspect the contract. Follow the evidence.</h1>
@@ -511,6 +687,16 @@ export default function App() {
               >
                 Clear
               </button>
+              {undoSource !== null && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={handleUndoPatch}
+                >
+                  Undo patch
+                </button>
+              )}
               <div className="samples" aria-label="Samples">
                 {[
                   ["multi", "Multi-anomaly sample"],
@@ -610,9 +796,12 @@ export default function App() {
                     type="button"
                     className="auto-fix-all-btn"
                     disabled={busy || loadingAllFixes}
+                    aria-busy={loadingAllFixes}
                     onClick={handleAutoFixAll}
                   >
-                    {loadingAllFixes ? "Fixing & Re-verifying…" : "⚡ Auto-Remediate All"}
+                    {loadingAllFixes
+                      ? `Remediating ${remediateAllProgress} of ${findings.length} findings…`
+                      : "Auto-remediate all"}
                   </button>
                 )}
                 <button type="button" onClick={() => downloadReport(report)}>Download JSON</button>
@@ -764,8 +953,8 @@ export default function App() {
                         locate={locate}
                         mlData={report.mlAnalysis}
                         source={snapshot}
-                        fileName={fileName}
-                        onApplyFix={handleApplyFix}
+                        onAutoRemediate={handleAutoRemediate}
+                        remediatingFindingId={remediatingFindingId}
                       />
                     )}
                   </div>
@@ -801,6 +990,8 @@ export default function App() {
               )}
             </footer>
           </section>
+        )}
+          </>
         )}
       </main>
     </div>

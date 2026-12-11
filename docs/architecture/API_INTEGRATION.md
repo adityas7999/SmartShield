@@ -7,7 +7,7 @@
 
 This document explains how the React frontend, FastAPI service, Solidity
 compiler, and C++ analyzer work together. For complete installation and build
-instructions, also see [`docs/PROTOTYPE_RUNBOOK.md`](docs/PROTOTYPE_RUNBOOK.md).
+instructions, also see [`docs/PROTOTYPE_RUNBOOK.md`](../PROTOTYPE_RUNBOOK.md).
 
 ## 1. Integration flow
 
@@ -348,7 +348,7 @@ exploitability.
 Modifier expansion, inheritance resolution, internal-call propagation,
 complete CFG and call-graph analysis, reentrancy detection, ML, and automated
 remediation remain outside the current implementation. Detailed IR behavior is
-documented in [`docs/architecture/IR_IMPLEMENTATION.md`](docs/architecture/IR_IMPLEMENTATION.md).
+documented in [`docs/architecture/IR_IMPLEMENTATION.md`](IR_IMPLEMENTATION.md).
 
 ## 10. Files that must remain local
 

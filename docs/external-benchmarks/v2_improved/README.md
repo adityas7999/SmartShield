@@ -16,3 +16,8 @@ This versioned evaluation directory (`docs/external-benchmarks/v2_improved/`) st
 - `04_raw_results/` — All raw SmartShield v2 JSON/CSV outputs, matched Slither 0.11.6 runs, and remediation diffs.
 - `05_processed_results/` — Processed CSVs (`per_rule_results.csv`, `confusion_matrices.csv`, `compiler_compatibility.csv`, `function_coverage_summary.csv`, `performance_results.csv`, `performance_summary.json`, `remediation_results.csv`, `ablation_ml_generalization.csv`, `unsupported_reasons_summary.csv`).
 - `07_visualisations/` — Publication figures (`fig_coverage`, `fig_detection_comparison`, `fig_latency`, `fig_remediation`, `fig_ml_generalization`, `fig_architecture`).
+
+## Hardware (TODO: authors to fill)
+- **CPU model:** `TODO`
+- **RAM:** `TODO`
+- **OS:** Windows AMD64 (`TODO: exact OS version/build`)

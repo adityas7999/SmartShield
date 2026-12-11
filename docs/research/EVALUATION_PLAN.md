@@ -1,3 +1,5 @@
+> **Historical, superseded by [v2_improved/06_analysis/RESULTS.md](../external-benchmarks/v2_improved/06_analysis/RESULTS.md).**
+
 # Evaluation corpus v1
 
 ## Purpose and boundary

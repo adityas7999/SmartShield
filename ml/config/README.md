@@ -1,4 +1,3 @@
-# Research configuration
+# ML Configuration
 
-Protocol and feature configuration will be added when source collection,
-annotation, and family-aware splitting are implemented.
+Configuration metadata for the **shadow ML** pipeline (`semantic-cfg-v1`, 8 features per rule).

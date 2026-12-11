@@ -1,3 +1,5 @@
+> **Historical, superseded by [CFG_IMPLEMENTATION.md](CFG_IMPLEMENTATION.md) and \core/src/cfg.cpp\.**
+
 # SmartShield — Graph Requirements (v1)
 
 **Status:** Sprint 0 design proposal  

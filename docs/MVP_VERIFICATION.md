@@ -1,3 +1,5 @@
+> **Historical, superseded by [v2_improved/06_analysis/RESULTS.md](external-benchmarks/v2_improved/06_analysis/RESULTS.md).**
+
 # Four-rule MVP verification
 
 Baseline: dd1921808d48ed911b10336e931392a6f28159a3. Feature branch:

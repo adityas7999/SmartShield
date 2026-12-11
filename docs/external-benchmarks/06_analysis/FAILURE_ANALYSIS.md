@@ -1,3 +1,5 @@
+> **Historical, superseded by [docs/external-benchmarks/v2_improved/06_analysis/RESULTS.md](../v2_improved/06_analysis/RESULTS.md).**
+
 # Failure Analysis
 
 ## 1. Compiler Version Mismatch (`pinned_0820` vs. Historical Solidity)

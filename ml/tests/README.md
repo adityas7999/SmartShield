@@ -1,5 +1,3 @@
-# ML pipeline tests
+# ML Pipeline Tests
 
-Planned tests cover schema validation, duplicate and family leakage checks,
-split reproducibility, feature parity, locked-test isolation, and report
-generation. They will be added with the corresponding pipeline implementation.
+Pytest suite covering `semantic-cfg-v1` feature extraction, schema validation, and shadow ML serving parity (`pytest ml/tests`).

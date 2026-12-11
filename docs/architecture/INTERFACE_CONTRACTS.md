@@ -1,3 +1,5 @@
+> **Historical, superseded by [report.schema.json](../report.schema.json) and \ackend/app/report.py\.**
+
 # SmartShield — Cross-Module Interface Contracts (U-02)
 
 **Status:** Sprint 0 approved architecture contract  

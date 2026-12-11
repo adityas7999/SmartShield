@@ -1,3 +1,5 @@
+> **Historical, superseded by [docs/external-benchmarks/v2_improved/06_analysis/RESULTS.md](../v2_improved/06_analysis/RESULTS.md).**
+
 # Journal Readiness Assessment
 
 **Readiness Classification:** **Requires a revised research contribution and substantial experimental revision**

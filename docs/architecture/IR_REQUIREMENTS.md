@@ -1,3 +1,5 @@
+> **Historical, superseded by [IR_IMPLEMENTATION.md](IR_IMPLEMENTATION.md) and \core/src/ir.cpp\.**
+
 # SmartShield — IR Requirements (v1.1)
 
 **Status:** Sprint 0 revised design proposal  

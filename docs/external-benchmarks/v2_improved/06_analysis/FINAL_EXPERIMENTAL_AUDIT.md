@@ -1,6 +1,6 @@
 # Final Experimental Audit Report — SmartShield v2
 
-**Audit Scope:** Independent verification of raw outputs (`docs/external-benchmarks/v2_improved/04_raw_results/`), processed summaries (`05_processed_results/`), `06_analysis/RESULTS.md`, and the six-page manuscript (`research_paper/six_page/main.tex` -> `main.pdf`).
+**Audit Scope:** Independent verification of raw outputs (`docs/external-benchmarks/v2_improved/04_raw_results/`), processed summaries (`05_processed_results/`), `06_analysis/RESULTS.md`, and the external six-page manuscript (not tracked in this repository).
 
 ---
 

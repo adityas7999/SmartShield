@@ -1,4 +1,3 @@
-# Research notebooks
+# ML Research Notebooks
 
-No notebook is included until it can reproduce a versioned experiment from
-manifest and split inputs without training on product acceptance fixtures.
+Reserved for reproducible notebooks; core training and evaluation are implemented as Python modules under `ml/training/` and `ml/evaluation/`.

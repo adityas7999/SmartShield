@@ -1,5 +1,4 @@
-> Historical baseline/design document. Current implemented behavior is specified in
-> `docs/specifications/FOUR_RULE_MVP.md` and `docs/DETECTION_RESULT.md`.
+> **Historical, superseded by [`docs/DETECTION_RESULT.md`](../DETECTION_RESULT.md), [`docs/specifications/FOUR_RULE_MVP.md`](../specifications/FOUR_RULE_MVP.md), and [`README.md`](../../README.md).**
 
 # SmartShield API Integration
 

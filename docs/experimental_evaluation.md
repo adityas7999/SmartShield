@@ -1,3 +1,6 @@
+> **Historical, superseded by [`docs/external-benchmarks/v2_improved/06_analysis/RESULTS.md`](external-benchmarks/v2_improved/06_analysis/RESULTS.md).**  
+> This pre-v2 snapshot evaluated only the 28-contract internal corpus; see `v2_improved` for multi-version external benchmarks, shadow ML generalization failure, and detector-clearance remediation counts.
+
 # Experimental Evaluation & Benchmarking Report
 
 > **Date of Benchmark:** 2026-10-19T04:39:27Z

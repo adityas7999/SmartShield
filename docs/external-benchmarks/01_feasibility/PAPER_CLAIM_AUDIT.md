@@ -1,3 +1,5 @@
+> **Historical, superseded by [docs/external-benchmarks/v2_improved/06_analysis/RESULTS.md](../v2_improved/06_analysis/RESULTS.md).**
+
 # Existing Paper Claim Verification Matrix
 
 **Reference Document:** `SmartShield_6Page_IEEE_Humanized.tex`

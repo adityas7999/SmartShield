@@ -1,5 +1,7 @@
 # Report contract — 1.0.0
 
+> **v2 Scope Note:** `backend/app/report.py` now validates **five rules** (`TXO-001`, `REN-001`, `ACC-001`, `UEC-001`, `TMP-001`), per-function fail-closed status via `functionResults` (`completed` / `partial` / `unsupported`), optional `mlAnalysis` (**shadow ML**, disabled by default), and multi-version `solc` dispatch (`0.4.25`–`0.8.20`). See `backend/app/report.py` and `docs/report.schema.json`.
+
 The executable contract is `backend/app/report.py`; its JSON Schema is committed as
 `docs/report.schema.json`. Tests require those schemas to match. C++ creates the report;
 Python validates it and adds source SHA-256 and compiler identity. React consumes the

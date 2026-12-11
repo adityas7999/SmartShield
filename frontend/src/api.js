@@ -45,3 +45,12 @@ export async function remediateFinding(source, fileName, findingId = null, ruleI
   })
   return parseResponse(response)
 }
+
+export async function remediateAll(source, fileName, excludedFindingIds = []) {
+  const response = await fetch(`${API_BASE}/api/remediate/all`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source, fileName, excludedFindingIds }),
+  })
+  return parseResponse(response)
+}

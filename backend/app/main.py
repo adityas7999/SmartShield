@@ -78,6 +78,26 @@ class RemediateRequest(BaseModel):
         return value
 
 
+class RemediateAllRequest(BaseModel):
+    source: str = Field(min_length=1, max_length=1_000_000)
+    fileName: str = Field(min_length=1, max_length=160)
+    excludedFindingIds: list[str] = Field(default_factory=list)
+
+    @field_validator("source")
+    @classmethod
+    def source_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("source must contain Solidity code")
+        return value
+
+    @field_validator("fileName")
+    @classmethod
+    def valid_solidity_file_name(cls, value: str) -> str:
+        if Path(value).name != value or not re.fullmatch(r"[A-Za-z0-9_.-]+\.sol", value):
+            raise ValueError("fileName must be a simple .sol file name")
+        return value
+
+
 class FixtureResponse(BaseModel):
     fileName: str
     source: str
@@ -240,15 +260,36 @@ def remediate(request: RemediateRequest) -> dict[str, Any]:
         initial_report = _run_analyzer(compiler_output, request.source, request.fileName)
         findings = initial_report.get("findings", [])
 
+        def _compact_findings(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            return [
+                {
+                    "id": f.get("id"),
+                    "ruleId": f.get("ruleId"),
+                    "function": f.get("function"),
+                    "title": f.get("title"),
+                    "primarySpan": f.get("primarySpan"),
+                }
+                for f in items
+            ]
+
         if not findings:
             return {
                 "status": "clean",
                 "message": "No findings detected; contract is already verified safe.",
+                "fileName": request.fileName,
                 "originalSource": request.source,
                 "patchedSource": request.source,
                 "diff": "",
                 "targetEliminated": False,
                 "reverified": True,
+                "beforeStatus": initial_report.get("status"),
+                "afterStatus": initial_report.get("status"),
+                "beforeRuleResults": initial_report.get("ruleResults", []),
+                "afterRuleResults": initial_report.get("ruleResults", []),
+                "beforeSummary": initial_report.get("summary", {}),
+                "afterSummary": initial_report.get("summary", {}),
+                "beforeFindings": [],
+                "afterFindings": [],
             }
 
         target_finding = None
@@ -257,25 +298,303 @@ def remediate(request: RemediateRequest) -> dict[str, Any]:
         elif request.ruleId:
             target_finding = next((f for f in findings if f.get("ruleId") == request.ruleId), None)
 
+        captured_after_reports: list[dict[str, Any]] = []
+
+        def _capturing_analyze(comp_out: dict[str, Any], src: str, fname: str) -> dict[str, Any]:
+            rep = _run_analyzer(comp_out, src, fname)
+            captured_after_reports.append(rep)
+            return rep
+
         if target_finding:
-            return remediation.remediate_finding(
+            res = remediation.remediate_finding(
                 request.source,
                 request.fileName,
                 target_finding,
                 _compile_source,
-                _run_analyzer,
+                _capturing_analyze,
             )
+            res["function"] = target_finding.get("function")
         else:
-            return remediation.remediate_contract(
+            res = remediation.remediate_contract(
                 request.source,
                 request.fileName,
                 _compile_source,
-                _run_analyzer,
+                _capturing_analyze,
             )
+
+        res["fileName"] = request.fileName
+        res["beforeStatus"] = initial_report.get("status")
+        res["beforeRuleResults"] = initial_report.get("ruleResults", [])
+        res["beforeSummary"] = initial_report.get("summary", {})
+        res["beforeFindings"] = _compact_findings(findings)
+
+        if captured_after_reports:
+            after_report = captured_after_reports[-1]
+            res["afterStatus"] = after_report.get("status")
+            res["afterRuleResults"] = after_report.get("ruleResults", [])
+            res["afterSummary"] = after_report.get("summary", {})
+            res["afterFindings"] = _compact_findings(after_report.get("findings", []))
+        else:
+            res["afterStatus"] = None
+            res["afterRuleResults"] = []
+            res["afterSummary"] = None
+            res["afterFindings"] = []
+
+        return res
     except HTTPException:
         raise
     except Exception as exc:
         raise _error(500, "remediation_failed", str(exc))
+
+
+@app.post("/api/remediate/all")
+def remediate_all(request: RemediateAllRequest) -> dict[str, Any]:
+    rule_priority = {"TXO-001": 0, "UEC-001": 1, "REN-001": 2, "ACC-001": 3, "TMP-001": 4}
+    risk_notes = {
+        "TMP-001": "This patch can change contract behavior.",
+        "ACC-001": "This patch can change contract behavior.",
+    }
+
+    def _compact(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": f.get("id"),
+                "ruleId": f.get("ruleId"),
+                "function": f.get("function"),
+                "title": f.get("title"),
+                "primarySpan": f.get("primarySpan"),
+            }
+            for f in items
+        ]
+
+    try:
+        initial_compiler_out = _compile_source(request.source, request.fileName)
+        initial_report = _run_analyzer(initial_compiler_out, request.source, request.fileName)
+        initial_findings = initial_report.get("findings", [])
+        before_findings = _compact(initial_findings)
+        before_ids = {f["id"] for f in before_findings if f.get("id")}
+
+        if not initial_findings:
+            return {
+                "status": "clean",
+                "fileName": request.fileName,
+                "originalSource": request.source,
+                "finalPatchedSource": request.source,
+                "combinedDiff": "",
+                "perFinding": [],
+                "compiles": True,
+                "beforeStatus": initial_report.get("status"),
+                "afterStatus": initial_report.get("status"),
+                "beforeRuleResults": initial_report.get("ruleResults", []),
+                "afterRuleResults": initial_report.get("ruleResults", []),
+                "beforeSummary": initial_report.get("summary", {}),
+                "afterSummary": initial_report.get("summary", {}),
+                "beforeFindings": [],
+                "afterFindings": [],
+                "newFindingIds": [],
+                "remainingFindingsCount": 0,
+                "counts": {"attempted": 0, "applied": 0, "failed": 0},
+            }
+
+        working_source = request.source
+        last_compiling_source = request.source
+        current_findings = list(initial_findings)
+        excluded_ids = set(request.excludedFindingIds or [])
+        processed_ids: set[str] = set()
+        per_finding: list[dict[str, Any]] = []
+
+        max_steps = max(len(initial_findings) * 2, 10)
+        for _ in range(max_steps):
+            candidates = [
+                f
+                for f in current_findings
+                if f.get("id") not in processed_ids and f.get("id") not in excluded_ids
+            ]
+            if not candidates:
+                break
+
+            candidates.sort(
+                key=lambda f: (
+                    rule_priority.get(f.get("ruleId", ""), 99),
+                    (f.get("primarySpan") or {}).get("line", 0),
+                    f.get("id") or "",
+                )
+            )
+            target = candidates[0]
+            target_id = target.get("id") or ""
+            target_rule = target.get("ruleId") or ""
+            target_func = target.get("function") or "Contract-level"
+            processed_ids.add(target_id)
+
+            res = remediation.remediate_finding(
+                working_source,
+                request.fileName,
+                target,
+                _compile_source,
+                _run_analyzer,
+            )
+
+            if res.get("status") == "verified" and res.get("compilationPassed") and res.get("targetEliminated"):
+                working_source = res["patchedSource"]
+                last_compiling_source = working_source
+                per_finding.append({
+                    "findingId": target_id,
+                    "ruleId": target_rule,
+                    "function": target_func,
+                    "status": "applied",
+                    "reason": res.get("explanation") or "Detector cleared.",
+                    "diffHunk": res.get("diff") or "",
+                    "riskNote": risk_notes.get(target_rule, ""),
+                })
+                # Recompile and re-analyze so subsequent findings receive fresh line numbers and spans
+                try:
+                    next_comp = _compile_source(working_source, request.fileName)
+                    next_rep = _run_analyzer(next_comp, working_source, request.fileName)
+                    current_findings = next_rep.get("findings", [])
+                except Exception:
+                    # Defer final compile/analyze error reporting to the final verification step
+                    break
+            else:
+                if res.get("status") == "compilation_failed":
+                    f_status = "compile_failed"
+                elif res.get("status") == "analyzer_failed":
+                    f_status = "analyzer_failed"
+                elif res.get("status") == "unverified" and not (res.get("diff") or "").strip():
+                    f_status = "no_patch"
+                elif res.get("compilationPassed") and not res.get("targetEliminated"):
+                    f_status = "still_detected"
+                else:
+                    f_status = "skipped_conflict"
+
+                per_finding.append({
+                    "findingId": target_id,
+                    "ruleId": target_rule,
+                    "function": target_func,
+                    "status": f_status,
+                    "reason": res.get("error") or res.get("explanation") or "Patch could not be applied.",
+                    "diffHunk": res.get("diff") or "",
+                    "riskNote": risk_notes.get(target_rule, ""),
+                })
+
+        # Record any excluded findings cleanly without counting them as failed
+        for f in initial_findings:
+            fid = f.get("id")
+            if fid in excluded_ids and not any(p["findingId"] == fid for p in per_finding):
+                per_finding.append({
+                    "findingId": fid,
+                    "ruleId": f.get("ruleId") or "",
+                    "function": f.get("function") or "Contract-level",
+                    "status": "skipped_conflict",
+                    "reason": "Deselected by user.",
+                    "diffHunk": "",
+                    "riskNote": risk_notes.get(f.get("ruleId") or "", ""),
+                })
+
+        applied_count = sum(1 for p in per_finding if p["status"] == "applied")
+        failed_count = sum(
+            1 for p in per_finding if p["status"] in {"no_patch", "compile_failed", "still_detected", "analyzer_failed"}
+        )
+        attempted_count = len(per_finding)
+        combined_diff = remediation.generate_unified_diff(request.source, working_source, request.fileName)
+
+        # Final recompile + full re-analysis of finalPatchedSource
+        try:
+            final_comp = _compile_source(working_source, request.fileName)
+        except Exception as exc:
+            err_msg = exc.detail.get("message") if isinstance(exc, HTTPException) and isinstance(exc.detail, dict) else str(exc)
+            return {
+                "status": "combined_failed",
+                "error": f"Combined patched source failed compilation: {err_msg}",
+                "fileName": request.fileName,
+                "originalSource": request.source,
+                "finalPatchedSource": working_source,
+                "combinedDiff": combined_diff,
+                "lastCompilingSource": last_compiling_source,
+                "lastCompilingDiff": remediation.generate_unified_diff(
+                    request.source, last_compiling_source, request.fileName
+                ),
+                "perFinding": per_finding,
+                "compiles": False,
+                "beforeStatus": initial_report.get("status"),
+                "afterStatus": None,
+                "beforeRuleResults": initial_report.get("ruleResults", []),
+                "afterRuleResults": [],
+                "beforeSummary": initial_report.get("summary", {}),
+                "afterSummary": None,
+                "beforeFindings": before_findings,
+                "afterFindings": [],
+                "newFindingIds": [],
+                "remainingFindingsCount": len(before_findings),
+                "counts": {
+                    "attempted": attempted_count,
+                    "applied": applied_count,
+                    "failed": failed_count,
+                },
+            }
+
+        try:
+            final_report = _run_analyzer(final_comp, working_source, request.fileName)
+        except Exception as exc:
+            err_msg = exc.detail.get("message") if isinstance(exc, HTTPException) and isinstance(exc.detail, dict) else str(exc)
+            return {
+                "status": "analyzer_failed",
+                "error": f"Final re-analysis failed: {err_msg}",
+                "fileName": request.fileName,
+                "originalSource": request.source,
+                "finalPatchedSource": working_source,
+                "combinedDiff": combined_diff,
+                "perFinding": per_finding,
+                "compiles": True,
+                "beforeStatus": initial_report.get("status"),
+                "afterStatus": None,
+                "beforeRuleResults": initial_report.get("ruleResults", []),
+                "afterRuleResults": [],
+                "beforeSummary": initial_report.get("summary", {}),
+                "afterSummary": None,
+                "beforeFindings": before_findings,
+                "afterFindings": [],
+                "newFindingIds": [],
+                "remainingFindingsCount": len(before_findings),
+                "counts": {
+                    "attempted": attempted_count,
+                    "applied": applied_count,
+                    "failed": failed_count,
+                },
+            }
+
+        after_findings = _compact(final_report.get("findings", []))
+        new_finding_ids = [
+            f["id"] for f in after_findings if f.get("id") and f["id"] not in before_ids
+        ]
+
+        return {
+            "status": "verified" if applied_count > 0 else "unverified",
+            "fileName": request.fileName,
+            "originalSource": request.source,
+            "finalPatchedSource": working_source,
+            "combinedDiff": combined_diff,
+            "perFinding": per_finding,
+            "compiles": True,
+            "beforeStatus": initial_report.get("status"),
+            "afterStatus": final_report.get("status"),
+            "beforeRuleResults": initial_report.get("ruleResults", []),
+            "afterRuleResults": final_report.get("ruleResults", []),
+            "beforeSummary": initial_report.get("summary", {}),
+            "afterSummary": final_report.get("summary", {}),
+            "beforeFindings": before_findings,
+            "afterFindings": after_findings,
+            "newFindingIds": new_finding_ids,
+            "remainingFindingsCount": len(after_findings),
+            "counts": {
+                "attempted": attempted_count,
+                "applied": applied_count,
+                "failed": failed_count,
+            },
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise _error(500, "remediation_all_failed", str(exc))
 
 
 @app.post("/api/analyze")
